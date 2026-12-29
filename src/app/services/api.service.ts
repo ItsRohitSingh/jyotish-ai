@@ -10,8 +10,16 @@ import type {
   ReadingLanguage,
 } from '../types';
 
-export const API_BASE = (globalThis as { localStorage?: Storage }).localStorage?.getItem('jyotish-api-url')
-  || 'http://localhost:8787';
+declare global {
+  interface Window {
+    __JYOTISH_CONFIG__?: { apiUrl?: string };
+  }
+}
+
+export const API_BASE =
+  (globalThis as { window?: Window }).window?.__JYOTISH_CONFIG__?.apiUrl?.replace(/\/+$/, '') ||
+  (globalThis as { localStorage?: Storage }).localStorage?.getItem('jyotish-api-url') ||
+  'http://localhost:8787';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {

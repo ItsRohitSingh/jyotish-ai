@@ -1,0 +1,50 @@
+name: Deploy UI to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Configure worker API URL
+        env:
+          WORKER_API_URL: ${{ vars.WORKER_API_URL }}
+        run: |
+          if [ -n "$WORKER_API_URL" ]; then
+            printf "window.__JYOTISH_CONFIG__ = { apiUrl: %s };\\n" "$(node -p 'JSON.stringify(process.env.WORKER_API_URL)')" > public/runtime-config.js
+          fi
+      - run: npm run build -- --base-href="/${{ github.event.repository.name }}/"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/jyotish-ai/browser
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
