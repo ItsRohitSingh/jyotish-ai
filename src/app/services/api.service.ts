@@ -1,7 +1,14 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import type { BirthInput, ChatMessage, KundliChartData, MilanResult, ReadingLanguage } from '../types';
+import type {
+  BirthInput,
+  ChatMessage,
+  KundliChartData,
+  LifeAreaPredictionsResult,
+  MilanResult,
+  ReadingLanguage,
+} from '../types';
 
 export const API_BASE = (globalThis as { localStorage?: Storage }).localStorage?.getItem('jyotish-api-url')
   || 'http://localhost:8787';
@@ -20,6 +27,13 @@ export class ApiService {
       personB,
       language,
     }));
+  }
+
+  predictions(chartData: KundliChartData, language: ReadingLanguage): Promise<LifeAreaPredictionsResult> {
+    return firstValueFrom(this.http.post<LifeAreaPredictionsResult>(
+      `${API_BASE}/api/kundli/predictions`,
+      { chartData, language },
+    ));
   }
 
   async streamAsk(

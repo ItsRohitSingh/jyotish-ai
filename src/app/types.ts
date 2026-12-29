@@ -83,6 +83,17 @@ export interface ChatMessage {
   timestamp?: string;
 }
 
+export interface LifeAreaPrediction {
+  area: 'Career' | 'Marriage' | 'Behaviour' | 'Wealth' | 'Home' | 'Health';
+  prediction: string;
+}
+
+export interface LifeAreaPredictionsResult {
+  predictions: LifeAreaPrediction[];
+  generated: boolean;
+  model?: string;
+}
+
 export interface CityEntry {
   name: string;
   state: string;

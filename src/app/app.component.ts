@@ -14,7 +14,14 @@ import { MilanViewComponent } from './components/milan-view.component';
 import { ApiService } from './services/api.service';
 import { ChartStoreService } from './services/chart-store.service';
 import { CityService } from './services/city.service';
-import type { BirthInput, CityEntry, KundliChartData, MilanResult, ReadingLanguage } from './types';
+import type {
+  BirthInput,
+  CityEntry,
+  KundliChartData,
+  LifeAreaPredictionsResult,
+  MilanResult,
+  ReadingLanguage,
+} from './types';
 
 type ConsultationMode = 'single' | 'milan' | 'transit';
 
@@ -203,7 +210,11 @@ const initialBirth = (): BirthInput => ({
               <div class="glass rounded-3xl p-5"><app-kundli-chart [chart]="chart"/></div>
               <div class="glass rounded-3xl p-5"><app-dasha-timeline [dashas]="chart.dashas"/></div>
               <div class="glass rounded-3xl p-5 xl:col-span-2">
-                <app-chart-overview [chart]="chart"/>
+                <app-chart-overview
+                  [chart]="chart"
+                  [predictions]="predictions()?.predictions ?? []"
+                  [predictionsLoading]="predictionsLoading()"
+                  [predictionsGenerated]="predictions()?.generated ?? false"/>
               </div>
               <div class="glass rounded-3xl p-5 xl:col-span-2">
                 <app-astro-chat [chart]="chart" [language]="language()"/>
@@ -230,6 +241,8 @@ export class AppComponent {
   readonly error = signal('');
   readonly question = signal('');
   readonly milanResult = signal<MilanResult | null>(null);
+  readonly predictions = signal<LifeAreaPredictionsResult | null>(null);
+  readonly predictionsLoading = signal(false);
   readonly birthModel = signal<BirthInput>(initialBirth());
   readonly partnerModel = signal<BirthInput>(initialBirth());
   readonly birthForm = form(this.birthModel, (birth) => {
@@ -293,6 +306,18 @@ export class AppComponent {
         const chart = await this.api.calculate(this.birthModel());
         this.milanResult.set(null);
         this.chartStore.save(chart);
+        this.predictions.set(null);
+        this.predictionsLoading.set(true);
+        this.api.predictions(chart, this.language())
+          .then((result) => this.predictions.set(result))
+          .catch((error) => {
+            console.error('Failed to generate life predictions', error);
+            this.predictions.set({
+              predictions: [],
+              generated: false,
+            });
+          })
+          .finally(() => this.predictionsLoading.set(false));
       }
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Calculation failed.');

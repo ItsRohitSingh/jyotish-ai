@@ -1,5 +1,5 @@
 import { Component, computed, input, signal } from '@angular/core';
-import type { KundliChartData, PlanetPosition } from '../types';
+import type { KundliChartData, LifeAreaPrediction, PlanetPosition } from '../types';
 
 @Component({
   selector: 'app-chart-overview',
@@ -10,6 +10,32 @@ import type { KundliChartData, PlanetPosition } from '../types';
         <p class="text-xs uppercase tracking-[.25em] text-antique">Birth chart overview</p>
         <h3 class="font-display text-2xl mt-1">Your Rashi &amp; life pattern</h3>
         <p class="text-sm text-slate-400 mt-2">Lahiri sidereal positions calculated for the exact birth date, time, and location.</p>
+      </div>
+
+      <div class="rounded-2xl border border-antique/20 bg-antique/5 p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p class="text-xs uppercase tracking-[.2em] text-antique">Gemini chart reading</p>
+            <h4 class="font-display text-xl mt-1">Basic predictions for life areas</h4>
+          </div>
+          @if (predictionsGenerated()) {
+            <span class="rounded-full border border-antique/30 px-3 py-1 text-xs text-antique">Gemini generated</span>
+          }
+        </div>
+        @if (predictionsLoading()) {
+          <p class="mt-4 text-sm text-slate-300">Gemini is reading your chart…</p>
+        } @else if (predictions().length) {
+          <div class="mt-4 grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            @for (item of predictions(); track item.area) {
+              <div class="rounded-xl border border-white/10 bg-black/20 p-4">
+                <div class="font-semibold text-antique">{{ item.area }}</div>
+                <p class="mt-2 text-sm leading-6 text-slate-300">{{ item.prediction }}</p>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="mt-4 text-sm text-slate-400">Life-area predictions are unavailable. Configure Gemini on the worker and try again.</p>
+        }
       </div>
 
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -177,6 +203,9 @@ import type { KundliChartData, PlanetPosition } from '../types';
 })
 export class ChartOverviewComponent {
   readonly chart = input.required<KundliChartData>();
+  readonly predictions = input<LifeAreaPrediction[]>([]);
+  readonly predictionsLoading = input(false);
+  readonly predictionsGenerated = input(false);
   readonly selectedHouse = signal<number | null>(null);
   readonly selectedArea = computed(() =>
     this.houseAreas.find((house) => house.number === this.selectedHouse()),
