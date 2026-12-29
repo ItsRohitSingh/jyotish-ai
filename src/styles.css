@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  background: #09081a;
+  color: #f4ecdc;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: radial-gradient(circle at top, #24204d 0, #09081a 48%, #05040d 100%); }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+.glass { background: linear-gradient(145deg, rgba(30,27,75,.82), rgba(13,12,35,.72)); border: 1px solid rgba(201,155,69,.18); box-shadow: 0 24px 80px rgba(0,0,0,.28); backdrop-filter: blur(18px); }
+.gold-text { background: linear-gradient(90deg,#e7a63f,#f3d89b); background-clip: text; color: transparent; }
+.field { width: 100%; border: 1px solid rgba(255,255,255,.12); border-radius: 0.85rem; background: rgba(5,4,13,.55); color: #f4ecdc; padding: .78rem .9rem; outline: none; }
+.field:focus { border-color: #c99b45; box-shadow: 0 0 0 3px rgba(201,155,69,.12); }
+.field-with-icon { padding-left: 2.75rem; }
+.btn-primary { border: 0; border-radius: .9rem; background: linear-gradient(135deg,#c99b45,#e7a63f); color:#09081a; font-weight: 750; padding:.82rem 1.1rem; }
+.btn-secondary { border:1px solid rgba(201,155,69,.35); border-radius:.9rem; background:rgba(201,155,69,.08); color:#f4ecdc; padding:.82rem 1.1rem; }
+.btn-secondary.selected { background:linear-gradient(135deg,rgba(201,155,69,.32),rgba(231,166,63,.18)); border-color:#c99b45; color:#f3d89b; box-shadow:0 0 0 2px rgba(201,155,69,.12); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior:auto!important; transition:none!important; } }

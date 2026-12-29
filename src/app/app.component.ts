@@ -1,0 +1,303 @@
+import { Component, inject, signal } from '@angular/core';
+import { form, FormField, required } from '@angular/forms/signals';
+import {
+  LucideMapPin,
+  LucideMoon,
+  LucideSparkles,
+  LucideUserRound,
+} from '@lucide/angular';
+import { AstroChatComponent } from './components/astro-chat.component';
+import { ChartOverviewComponent } from './components/chart-overview.component';
+import { DashaTimelineComponent } from './components/dasha-timeline.component';
+import { KundliChartComponent } from './components/kundli-chart.component';
+import { MilanViewComponent } from './components/milan-view.component';
+import { ApiService } from './services/api.service';
+import { ChartStoreService } from './services/chart-store.service';
+import { CityService } from './services/city.service';
+import type { BirthInput, CityEntry, KundliChartData, MilanResult, ReadingLanguage } from './types';
+
+type ConsultationMode = 'single' | 'milan' | 'transit';
+
+const initialBirth = (): BirthInput => ({
+  name: '',
+  dob: '',
+  tob: '12:00',
+  timeUnknown: false,
+  place: '',
+  lat: 28.6139,
+  lng: 77.209,
+  timezone: 'Asia/Kolkata',
+});
+
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [
+    FormField,
+    LucideMapPin,
+    LucideMoon,
+    LucideSparkles,
+    LucideUserRound,
+    AstroChatComponent,
+    ChartOverviewComponent,
+    DashaTimelineComponent,
+    KundliChartComponent,
+    MilanViewComponent,
+  ],
+  template: `
+    <main class="min-h-screen px-4 py-5 md:px-8 md:py-8">
+      <header class="mx-auto max-w-7xl flex items-center justify-between mb-8">
+        <div class="flex items-center gap-3">
+          <div class="grid h-11 w-11 place-items-center rounded-2xl border border-antique/30 bg-antique/10">
+            <svg lucideMoon class="w-6 h-6 text-antique"></svg>
+          </div>
+          <div>
+            <h1 class="font-display text-2xl tracking-wide">Jyotish<span class="gold-text">AI</span></h1>
+            <p class="text-[10px] uppercase tracking-[.28em] text-slate-500">Vedic companion</p>
+          </div>
+        </div>
+        <select class="field w-auto py-2 text-sm" aria-label="Reading language"
+          [value]="language()" (change)="setLanguage($any($event.target).value)">
+          <option value="en" [selected]="language() === 'en'">English</option>
+          <option value="hi" [selected]="language() === 'hi'">हिंदी</option>
+          <option value="hinglish" [selected]="language() === 'hinglish'">Hinglish</option>
+        </select>
+      </header>
+
+      @if (!chartStore.activeChart()) {
+        <section class="mx-auto max-w-6xl grid lg:grid-cols-[1fr_1.15fr] gap-6 items-start">
+          <div class="p-2 lg:p-8">
+            <p class="text-xs uppercase tracking-[.35em] text-antique">A considered cosmic reading</p>
+            <h2 class="font-display text-4xl md:text-6xl leading-tight mt-4">
+              Your chart,<br/><span class="gold-text">with clarity.</span>
+            </h2>
+            <p class="mt-5 max-w-xl text-slate-300 leading-7">
+              Explore planetary patterns, dasha timing, and practical guidance grounded in
+              Lahiri sidereal calculations and classical Vedic interpretation.
+            </p>
+            <div class="mt-8 grid grid-cols-3 gap-3 text-center">
+              <div class="glass rounded-2xl p-3"><div class="text-antique text-xl">D1</div><div class="text-xs text-slate-400">Rashi</div></div>
+              <div class="glass rounded-2xl p-3"><div class="text-antique text-xl">D9</div><div class="text-xs text-slate-400">Navamsa</div></div>
+              <div class="glass rounded-2xl p-3"><div class="text-antique text-xl">36</div><div class="text-xs text-slate-400">Guna Milan</div></div>
+            </div>
+          </div>
+
+          <form class="glass rounded-3xl p-5 md:p-7" (submit)="submit($event)">
+            <div class="flex items-center gap-2 mb-5">
+              <svg lucideSparkles class="w-5 h-5 text-antique"></svg>
+              <h3 class="font-display text-xl">Begin your consultation</h3>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 mb-5">
+              <button type="button" class="btn-secondary" [class.selected]="mode() === 'single'" [attr.aria-pressed]="mode() === 'single'" (click)="setMode('single')">Single Chart</button>
+              <button type="button" class="btn-secondary" [class.selected]="mode() === 'milan'" [attr.aria-pressed]="mode() === 'milan'" (click)="setMode('milan')">Kundli Milan</button>
+              <button type="button" class="btn-secondary" [class.selected]="mode() === 'transit'" [attr.aria-pressed]="mode() === 'transit'" (click)="setMode('transit')">Transit</button>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-4">
+              <label class="text-sm text-slate-300">Full name
+                <input class="field mt-1" [formField]="birthForm.name" placeholder="Your name"/>
+              </label>
+              <label class="text-sm text-slate-300">Date of birth
+                <input class="field mt-1" type="date" [formField]="birthForm.dob"/>
+              </label>
+              <label class="text-sm text-slate-300">Birth time
+                <input class="field mt-1" type="time" [formField]="birthForm.tob"/>
+              </label>
+              <label class="text-sm text-slate-300">Time unknown
+                <span class="field mt-1 flex items-center gap-2">
+                  <input type="checkbox" [formField]="birthForm.timeUnknown"/> Use sunrise / Chandra fallback
+                </span>
+              </label>
+            </div>
+
+            <label class="block mt-4 text-sm text-slate-300">Place of birth
+              <div class="relative mt-1">
+                <svg lucideMapPin class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-antique pointer-events-none"></svg>
+                <input class="field field-with-icon" [formField]="birthForm.place"
+                  (input)="city.query.set($any($event.target).value)" placeholder="Search city…" autocomplete="off"/>
+                @if (city.resource.value(); as response) {
+                  @if (response.cities.length) {
+                    <div class="absolute z-20 mt-1 w-full rounded-xl border border-antique/20 bg-midnight p-2 shadow-2xl">
+                      @for (entry of response.cities; track entry.name + entry.country) {
+                        <button type="button" class="w-full rounded-lg px-3 py-2 text-left hover:bg-antique/10"
+                          (click)="selectCity(entry, false)">
+                          <span class="block text-sm">{{ entry.name }}, {{ entry.state }}</span>
+                          <span class="text-xs text-slate-500">{{ entry.country }} · {{ entry.timezone }}</span>
+                        </button>
+                      }
+                    </div>
+                  }
+                }
+              </div>
+            </label>
+
+            @if (mode() === 'milan') {
+              <div class="mt-6 rounded-2xl border border-antique/20 p-4">
+                <div class="flex items-center gap-2 mb-4"><svg lucideUserRound class="w-5 h-5 text-antique"></svg><h4 class="font-semibold">Partner details</h4></div>
+                <div class="grid md:grid-cols-2 gap-4">
+                  <label class="text-sm">Partner name<input class="field mt-1" [formField]="partnerForm.name"/></label>
+                  <label class="text-sm">Date of birth<input class="field mt-1" type="date" [formField]="partnerForm.dob"/></label>
+                  <label class="text-sm">Birth time<input class="field mt-1" type="time" [formField]="partnerForm.tob"/></label>
+                  <label class="text-sm">Place<input class="field mt-1" [formField]="partnerForm.place"
+                    (input)="partnerCity.query.set($any($event.target).value)" autocomplete="off"/></label>
+                </div>
+                @if (partnerCity.resource.value(); as response) {
+                  @if (response.cities.length) {
+                    <div class="mt-2 rounded-xl border border-antique/20 p-2">
+                      @for (entry of response.cities; track entry.name + entry.country) {
+                        <button type="button" class="block w-full text-left px-3 py-2 hover:bg-antique/10" (click)="selectCity(entry, true)">
+                          {{ entry.name }}, {{ entry.country }}
+                        </button>
+                      }
+                    </div>
+                  }
+                }
+              </div>
+            }
+
+            <div class="mt-5">
+              <label class="text-sm text-slate-300">Specific question</label>
+              <textarea class="field mt-1 min-h-24" [value]="question()" (input)="question.set($any($event.target).value)"
+                placeholder="What would you like to understand?"></textarea>
+              <div class="flex flex-wrap gap-2 mt-2">
+                @for (chip of starterQuestions; track chip) {
+                  <button type="button" class="rounded-full border border-white/10 px-3 py-1 text-xs text-slate-300 hover:border-antique/50"
+                    (click)="question.set(chip)">{{ chip }}</button>
+                }
+              </div>
+            </div>
+
+            @if (error()) { <p class="mt-4 rounded-xl bg-red-950/40 p-3 text-sm text-red-200">{{ error() }}</p> }
+            <button class="btn-primary w-full mt-5" [disabled]="loading()">
+              {{ loading() ? 'Calculating…' : mode() === 'milan' ? 'Calculate compatibility' : 'Reveal my chart' }}
+            </button>
+          </form>
+        </section>
+      } @else {
+        <section class="mx-auto max-w-7xl">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <p class="text-xs uppercase tracking-[.25em] text-antique">Companion workspace</p>
+              <h2 class="font-display text-3xl">{{ chartStore.activeChart()?.meta?.name }}</h2>
+            </div>
+            <button class="btn-secondary" (click)="chartStore.activeChart.set(null)">New chart</button>
+          </div>
+
+          @if (chartStore.charts().length) {
+            <div class="flex gap-2 overflow-x-auto pb-4">
+              @for (saved of chartStore.charts(); track saved.id) {
+                <button class="btn-secondary whitespace-nowrap" (click)="chartStore.activate(saved.chart)">
+                  {{ saved.chart.meta.name }} · {{ saved.chart.meta.dob }}
+                </button>
+              }
+            </div>
+          }
+
+          @if (milanResult(); as milan) {
+            <app-milan-view [result]="milan"/>
+          }
+
+          @if (chartStore.activeChart(); as chart) {
+            <div class="grid xl:grid-cols-[1fr_1fr] gap-5 mt-5">
+              <div class="glass rounded-3xl p-5"><app-kundli-chart [chart]="chart"/></div>
+              <div class="glass rounded-3xl p-5"><app-dasha-timeline [dashas]="chart.dashas"/></div>
+              <div class="glass rounded-3xl p-5 xl:col-span-2">
+                <app-chart-overview [chart]="chart"/>
+              </div>
+              <div class="glass rounded-3xl p-5 xl:col-span-2">
+                <app-astro-chat [chart]="chart" [language]="language()"/>
+              </div>
+            </div>
+          }
+        </section>
+      }
+
+      <footer class="mx-auto max-w-7xl mt-10 border-t border-white/10 pt-5 text-xs text-slate-500">
+        For self-reflection and cultural insight; not a substitute for professional medical, legal, or financial advice.
+      </footer>
+    </main>
+  `,
+})
+export class AppComponent {
+  readonly chartStore = inject(ChartStoreService);
+  private readonly api = inject(ApiService);
+  readonly city = inject(CityService);
+  readonly partnerCity = inject(CityService);
+  readonly mode = signal<ConsultationMode>('single');
+  readonly language = signal<ReadingLanguage>('en');
+  readonly loading = signal(false);
+  readonly error = signal('');
+  readonly question = signal('');
+  readonly milanResult = signal<MilanResult | null>(null);
+  readonly birthModel = signal<BirthInput>(initialBirth());
+  readonly partnerModel = signal<BirthInput>(initialBirth());
+  readonly birthForm = form(this.birthModel, (birth) => {
+    required(birth.name);
+    required(birth.dob);
+    required(birth.place);
+  });
+  readonly partnerForm = form(this.partnerModel, (partner) => {
+    required(partner.name);
+    required(partner.dob);
+    required(partner.place);
+  });
+  readonly starterQuestions = [
+    'How will my career shift during this Saturn transit?',
+    'When is my strongest window for marriage?',
+    'What does my current Mahadasha mean?',
+  ];
+
+  setMode(mode: ConsultationMode): void {
+    this.mode.set(mode);
+    this.error.set('');
+  }
+
+  setLanguage(language: ReadingLanguage): void {
+    this.language.set(language);
+  }
+
+  selectCity(entry: CityEntry, partner: boolean): void {
+    const update = (model: BirthInput): BirthInput => ({
+      ...model,
+      place: `${entry.name}, ${entry.state || entry.country}`,
+      lat: entry.lat,
+      lng: entry.lng,
+      timezone: entry.timezone,
+    });
+    if (partner) {
+      this.partnerModel.update(update);
+      this.partnerCity.query.set('');
+    } else {
+      this.birthModel.update(update);
+      this.city.query.set('');
+    }
+  }
+
+  async submit(event: Event): Promise<void> {
+    event.preventDefault();
+    if (!this.birthForm().valid() || (this.mode() === 'milan' && !this.partnerForm().valid())) {
+      this.error.set('Please complete the required birth details.');
+      return;
+    }
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      if (this.mode() === 'milan') {
+        const result = await this.api.milan(this.birthModel(), this.partnerModel(), this.language());
+        this.milanResult.set(result);
+        this.chartStore.save(result.personAChart);
+        this.chartStore.save(result.personBChart);
+        this.chartStore.activate(result.personAChart);
+      } else {
+        const chart = await this.api.calculate(this.birthModel());
+        this.milanResult.set(null);
+        this.chartStore.save(chart);
+      }
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'Calculation failed.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+}
