@@ -116,14 +116,14 @@ function createNorthHouseSectors(): NorthHouseSector[] {
         <h3 class="font-display text-xl text-parchment">{{ division() === 'D1' ? 'Lagna Chart' : 'Navamsa Chart' }}</h3>
         <p class="text-xs text-slate-400">Select a house or planet for details</p>
       </div>
-      <div class="flex flex-wrap gap-2">
-        <button type="button" class="btn-secondary py-2 px-3" [class.selected]="layout() === 'north'"
+      <div class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+        <button type="button" class="btn-secondary px-2 py-2 text-xs sm:px-3 sm:text-sm" [class.selected]="layout() === 'north'"
           [attr.aria-pressed]="layout() === 'north'" (click)="layout.set('north')">North Indian</button>
-        <button type="button" class="btn-secondary py-2 px-3" [class.selected]="layout() === 'south'"
+        <button type="button" class="btn-secondary px-2 py-2 text-xs sm:px-3 sm:text-sm" [class.selected]="layout() === 'south'"
           [attr.aria-pressed]="layout() === 'south'" (click)="layout.set('south')">South Indian</button>
-        <button type="button" class="btn-secondary py-2 px-3" [class.selected]="division() === 'D1'"
+        <button type="button" class="btn-secondary px-2 py-2 text-xs sm:px-3 sm:text-sm" [class.selected]="division() === 'D1'"
           [attr.aria-pressed]="division() === 'D1'" (click)="division.set('D1')">D1 Rashi</button>
-        <button type="button" class="btn-secondary py-2 px-3" [class.selected]="division() === 'D9'"
+        <button type="button" class="btn-secondary px-2 py-2 text-xs sm:px-3 sm:text-sm" [class.selected]="division() === 'D9'"
           [attr.aria-pressed]="division() === 'D9'" (click)="division.set('D9')">D9 Navamsa</button>
       </div>
     </div>

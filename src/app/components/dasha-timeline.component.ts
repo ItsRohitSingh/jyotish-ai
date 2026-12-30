@@ -15,12 +15,12 @@ import type { DashaPeriod } from '../types';
     <div class="space-y-3">
       @for (period of dashas(); track period.startDate) {
         <div class="rounded-xl border p-3" [class.border-antique]="period.isCurrent" [class.border-white/10]="!period.isCurrent">
-          <div class="flex justify-between gap-3">
+          <div class="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
             <div>
               <span class="font-semibold" [class.text-antique]="period.isCurrent">{{ period.planet }}</span>
               @if (period.isCurrent) { <span class="ml-2 text-xs text-antique">CURRENT</span> }
             </div>
-            <span class="text-xs text-slate-400">{{ period.startDate }} → {{ period.endDate }}</span>
+            <span class="text-[11px] text-slate-400 sm:text-xs">{{ period.startDate }} → {{ period.endDate }}</span>
           </div>
           @if (period.isCurrent && period.antardashas) {
             <div class="mt-3 grid grid-cols-2 md:grid-cols-3 gap-2">

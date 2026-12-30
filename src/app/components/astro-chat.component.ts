@@ -4,6 +4,7 @@ import { LucideSend, LucideSparkles } from '@lucide/angular';
 import type { ChatMessage, KundliChartData, ReadingLanguage } from '../types';
 import { ApiService } from '../services/api.service';
 import { ChartStoreService } from '../services/chart-store.service';
+import { I18nService } from '../services/i18n.service';
 
 @Component({
   selector: 'app-astro-chat',
@@ -13,7 +14,7 @@ import { ChartStoreService } from '../services/chart-store.service';
     <div class="flex items-center justify-between gap-3 mb-1">
       <div class="flex items-center gap-2">
         <svg lucideSparkles class="w-5 h-5 text-antique"></svg>
-        <h3 class="font-display text-xl">Ask about your Kundli</h3>
+        <h3 class="font-display text-xl">{{ i18n.t('chat.title') }}</h3>
       </div>
       <button
         type="button"
@@ -21,10 +22,10 @@ import { ChartStoreService } from '../services/chart-store.service';
         [disabled]="streaming() || history().length === 0"
         (click)="clearChat()"
       >
-        Clear chat
+        {{ i18n.t('chat.clear') }}
       </button>
     </div>
-    <p class="text-sm text-slate-400 mb-4">Ask any question about your chart, timing, relationships, career, health, or dasha cycle.</p>
+    <p class="text-sm text-slate-400 mb-4">{{ i18n.t('chat.subtitle') }}</p>
     <div class="h-72 overflow-y-auto rounded-xl border border-white/10 bg-black/20 p-4 space-y-4" aria-live="polite">
       @for (message of history(); track $index) {
         <div [class.text-right]="message.role === 'user'">
@@ -38,9 +39,9 @@ import { ChartStoreService } from '../services/chart-store.service';
         <div class="rounded-xl bg-antique/10 px-3 py-2 text-sm whitespace-pre-wrap">{{ response() }}<span class="animate-pulse">▌</span></div>
       }
     </div>
-    <form class="mt-3 flex gap-2" (submit)="send($event)">
-      <input class="field" [(ngModel)]="question" name="question" placeholder="Ask a question related to your Kundli…" />
-      <button class="btn-primary px-4" [disabled]="streaming()" aria-label="Send question">
+    <form class="mt-3 flex flex-col gap-2 sm:flex-row" (submit)="send($event)">
+      <input class="field min-w-0" [(ngModel)]="question" name="question" [placeholder]="i18n.t('chat.placeholder')" />
+      <button class="btn-primary px-4" [disabled]="streaming()" [attr.aria-label]="i18n.t('chat.send')">
         <svg lucideSend class="w-5 h-5"></svg>
       </button>
     </form>
@@ -52,6 +53,7 @@ export class AstroChatComponent {
   readonly language = input<ReadingLanguage>('en');
   private readonly api = inject(ApiService);
   private readonly store = inject(ChartStoreService);
+  readonly i18n = inject(I18nService);
   readonly history = signal<ChatMessage[]>([]);
   readonly response = signal('');
   readonly streaming = signal(false);

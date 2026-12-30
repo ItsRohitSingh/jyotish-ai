@@ -14,6 +14,7 @@ import { MilanViewComponent } from './components/milan-view.component';
 import { ApiService } from './services/api.service';
 import { ChartStoreService } from './services/chart-store.service';
 import { CityService } from './services/city.service';
+import { I18nService } from './services/i18n.service';
 import type {
   BirthInput,
   CityEntry,
@@ -52,18 +53,18 @@ const initialBirth = (): BirthInput => ({
     MilanViewComponent,
   ],
   template: `
-    <main class="min-h-screen px-4 py-5 md:px-8 md:py-8">
-      <header class="mx-auto max-w-7xl flex items-center justify-between mb-8">
-        <div class="flex items-center gap-3">
+    <main class="min-h-screen w-full overflow-x-hidden px-3 py-4 sm:px-4 md:px-8 md:py-8">
+      <header class="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-4 mb-8">
+        <div class="flex min-w-0 items-center gap-3">
           <div class="grid h-11 w-11 place-items-center rounded-2xl border border-antique/30 bg-antique/10">
             <svg lucideMoon class="w-6 h-6 text-antique"></svg>
           </div>
           <div>
             <h1 class="font-display text-2xl tracking-wide">Jyotish<span class="gold-text">AI</span></h1>
-            <p class="text-[10px] uppercase tracking-[.28em] text-slate-500">Vedic companion</p>
+            <p class="text-[10px] uppercase tracking-[.28em] text-slate-500">{{ i18n.t('app.tagline') }}</p>
           </div>
         </div>
-        <select class="field w-auto py-2 text-sm" aria-label="Reading language"
+        <select class="field w-full max-w-[12rem] py-2 text-sm sm:w-auto" aria-label="Reading language"
           [value]="language()" (change)="setLanguage($any($event.target).value)">
           <option value="en" [selected]="language() === 'en'">English</option>
           <option value="hi" [selected]="language() === 'hi'">हिंदी</option>
@@ -74,13 +75,12 @@ const initialBirth = (): BirthInput => ({
       @if (!chartStore.activeChart()) {
         <section class="mx-auto max-w-6xl grid lg:grid-cols-[1fr_1.15fr] gap-6 items-start">
           <div class="p-2 lg:p-8">
-            <p class="text-xs uppercase tracking-[.35em] text-antique">A considered cosmic reading</p>
+            <p class="text-xs uppercase tracking-[.35em] text-antique">{{ i18n.t('app.heroKicker') }}</p>
             <h2 class="font-display text-4xl md:text-6xl leading-tight mt-4">
-              Your chart,<br/><span class="gold-text">with clarity.</span>
+              {{ i18n.t('app.heroTitle') }}<br/><span class="gold-text">{{ i18n.t('app.heroAccent') }}</span>
             </h2>
             <p class="mt-5 max-w-xl text-slate-300 leading-7">
-              Explore planetary patterns, dasha timing, and practical guidance grounded in
-              Lahiri sidereal calculations and classical Vedic interpretation.
+              {{ i18n.t('app.heroText') }}
             </p>
             <div class="mt-8 grid grid-cols-3 gap-3 text-center">
               <div class="glass rounded-2xl p-3"><div class="text-antique text-xl">D1</div><div class="text-xs text-slate-400">Rashi</div></div>
@@ -92,37 +92,37 @@ const initialBirth = (): BirthInput => ({
           <form class="glass rounded-3xl p-5 md:p-7" (submit)="submit($event)">
             <div class="flex items-center gap-2 mb-5">
               <svg lucideSparkles class="w-5 h-5 text-antique"></svg>
-              <h3 class="font-display text-xl">Begin your consultation</h3>
+              <h3 class="font-display text-xl">{{ i18n.t('app.consultation') }}</h3>
             </div>
 
-            <div class="grid grid-cols-3 gap-2 mb-5">
-              <button type="button" class="btn-secondary" [class.selected]="mode() === 'single'" [attr.aria-pressed]="mode() === 'single'" (click)="setMode('single')">Single Chart</button>
-              <button type="button" class="btn-secondary" [class.selected]="mode() === 'milan'" [attr.aria-pressed]="mode() === 'milan'" (click)="setMode('milan')">Kundli Milan</button>
-              <button type="button" class="btn-secondary" [class.selected]="mode() === 'transit'" [attr.aria-pressed]="mode() === 'transit'" (click)="setMode('transit')">Transit</button>
+            <div class="grid grid-cols-1 gap-2 mb-5 sm:grid-cols-3">
+              <button type="button" class="btn-secondary" [class.selected]="mode() === 'single'" [attr.aria-pressed]="mode() === 'single'" (click)="setMode('single')">{{ i18n.t('app.single') }}</button>
+              <button type="button" class="btn-secondary" [class.selected]="mode() === 'milan'" [attr.aria-pressed]="mode() === 'milan'" (click)="setMode('milan')">{{ i18n.t('app.milan') }}</button>
+              <button type="button" class="btn-secondary" [class.selected]="mode() === 'transit'" [attr.aria-pressed]="mode() === 'transit'" (click)="setMode('transit')">{{ i18n.t('app.transit') }}</button>
             </div>
 
             <div class="grid md:grid-cols-2 gap-4">
-              <label class="text-sm text-slate-300">Full name
-                <input class="field mt-1" [formField]="birthForm.name" placeholder="Your name"/>
+              <label class="text-sm text-slate-300">{{ i18n.t('app.fullName') }}
+                <input class="field mt-1" [formField]="birthForm.name" [placeholder]="i18n.t('app.placeholderName')"/>
               </label>
-              <label class="text-sm text-slate-300">Date of birth
+              <label class="text-sm text-slate-300">{{ i18n.t('app.dob') }}
                 <input class="field mt-1" type="date" [formField]="birthForm.dob"/>
               </label>
-              <label class="text-sm text-slate-300">Birth time
+              <label class="text-sm text-slate-300">{{ i18n.t('app.birthTime') }}
                 <input class="field mt-1" type="time" [formField]="birthForm.tob"/>
               </label>
-              <label class="text-sm text-slate-300">Time unknown
+              <label class="text-sm text-slate-300">{{ i18n.t('app.timeUnknown') }}
                 <span class="field mt-1 flex items-center gap-2">
-                  <input type="checkbox" [formField]="birthForm.timeUnknown"/> Use sunrise / Chandra fallback
+                  <input type="checkbox" [formField]="birthForm.timeUnknown"/> {{ i18n.t('app.sunriseFallback') }}
                 </span>
               </label>
             </div>
 
-            <label class="block mt-4 text-sm text-slate-300">Place of birth
+            <label class="block mt-4 text-sm text-slate-300">{{ i18n.t('app.birthPlace') }}
               <div class="relative mt-1">
                 <svg lucideMapPin class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-antique pointer-events-none"></svg>
                 <input class="field field-with-icon" [formField]="birthForm.place"
-                  (input)="city.query.set($any($event.target).value)" placeholder="Search city…" autocomplete="off"/>
+                  (input)="city.query.set($any($event.target).value)" [placeholder]="i18n.t('app.placeholderCity')" autocomplete="off"/>
                 @if (city.resource.value(); as response) {
                   @if (response.cities.length) {
                     <div class="absolute z-20 mt-1 w-full rounded-xl border border-antique/20 bg-midnight p-2 shadow-2xl">
@@ -141,12 +141,12 @@ const initialBirth = (): BirthInput => ({
 
             @if (mode() === 'milan') {
               <div class="mt-6 rounded-2xl border border-antique/20 p-4">
-                <div class="flex items-center gap-2 mb-4"><svg lucideUserRound class="w-5 h-5 text-antique"></svg><h4 class="font-semibold">Partner details</h4></div>
+                <div class="flex items-center gap-2 mb-4"><svg lucideUserRound class="w-5 h-5 text-antique"></svg><h4 class="font-semibold">{{ i18n.t('app.partnerDetails') }}</h4></div>
                 <div class="grid md:grid-cols-2 gap-4">
-                  <label class="text-sm">Partner name<input class="field mt-1" [formField]="partnerForm.name"/></label>
-                  <label class="text-sm">Date of birth<input class="field mt-1" type="date" [formField]="partnerForm.dob"/></label>
-                  <label class="text-sm">Birth time<input class="field mt-1" type="time" [formField]="partnerForm.tob"/></label>
-                  <label class="text-sm">Place<input class="field mt-1" [formField]="partnerForm.place"
+                  <label class="text-sm">{{ i18n.t('app.partnerName') }}<input class="field mt-1" [formField]="partnerForm.name"/></label>
+                  <label class="text-sm">{{ i18n.t('app.dob') }}<input class="field mt-1" type="date" [formField]="partnerForm.dob"/></label>
+                  <label class="text-sm">{{ i18n.t('app.birthTime') }}<input class="field mt-1" type="time" [formField]="partnerForm.tob"/></label>
+                  <label class="text-sm">{{ i18n.t('app.birthPlace') }}<input class="field mt-1" [formField]="partnerForm.place"
                     (input)="partnerCity.query.set($any($event.target).value)" autocomplete="off"/></label>
                 </div>
                 @if (partnerCity.resource.value(); as response) {
@@ -164,9 +164,9 @@ const initialBirth = (): BirthInput => ({
             }
 
             <div class="mt-5">
-              <label class="text-sm text-slate-300">Specific question</label>
+              <label class="text-sm text-slate-300">{{ i18n.t('app.specificQuestion') }}</label>
               <textarea class="field mt-1 min-h-24" [value]="question()" (input)="question.set($any($event.target).value)"
-                placeholder="What would you like to understand?"></textarea>
+                [placeholder]="i18n.t('app.placeholderQuestion')"></textarea>
               <div class="flex flex-wrap gap-2 mt-2">
                 @for (chip of starterQuestions; track chip) {
                   <button type="button" class="rounded-full border border-white/10 px-3 py-1 text-xs text-slate-300 hover:border-antique/50"
@@ -177,7 +177,7 @@ const initialBirth = (): BirthInput => ({
 
             @if (error()) { <p class="mt-4 rounded-xl bg-red-950/40 p-3 text-sm text-red-200">{{ error() }}</p> }
             <button class="btn-primary w-full mt-5" [disabled]="loading()">
-              {{ loading() ? 'Calculating…' : mode() === 'milan' ? 'Calculate compatibility' : 'Reveal my chart' }}
+              {{ loading() ? i18n.t('app.calculating') : mode() === 'milan' ? i18n.t('app.compatibility') : i18n.t('app.reveal') }}
             </button>
           </form>
         </section>
@@ -185,14 +185,14 @@ const initialBirth = (): BirthInput => ({
         <section class="mx-auto max-w-7xl">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div>
-              <p class="text-xs uppercase tracking-[.25em] text-antique">Companion workspace</p>
-              <h2 class="font-display text-3xl">{{ chartStore.activeChart()?.meta?.name }}</h2>
+              <p class="text-xs uppercase tracking-[.25em] text-antique">{{ i18n.t('app.workspace') }}</p>
+              <h2 class="font-display text-2xl break-words sm:text-3xl">{{ chartStore.activeChart()?.meta?.name }}</h2>
             </div>
-            <button class="btn-secondary" (click)="chartStore.activeChart.set(null)">New chart</button>
+            <button class="btn-secondary w-full sm:w-auto" (click)="chartStore.activeChart.set(null)">{{ i18n.t('app.newChart') }}</button>
           </div>
 
           @if (chartStore.charts().length) {
-            <div class="flex gap-2 overflow-x-auto pb-4">
+            <div class="flex max-w-full gap-2 overflow-x-auto pb-4 snap-x">
               @for (saved of chartStore.charts(); track saved.id) {
                 <button class="btn-secondary whitespace-nowrap" (click)="chartStore.activate(saved.chart)">
                   {{ saved.chart.meta.name }} · {{ saved.chart.meta.dob }}
@@ -206,17 +206,17 @@ const initialBirth = (): BirthInput => ({
           }
 
           @if (chartStore.activeChart(); as chart) {
-            <div class="grid xl:grid-cols-[1fr_1fr] gap-5 mt-5">
-              <div class="glass rounded-3xl p-5"><app-kundli-chart [chart]="chart"/></div>
-              <div class="glass rounded-3xl p-5"><app-dasha-timeline [dashas]="chart.dashas"/></div>
-              <div class="glass rounded-3xl p-5 xl:col-span-2">
+            <div class="grid min-w-0 gap-4 mt-5 xl:grid-cols-[1fr_1fr] xl:gap-5">
+              <div class="glass min-w-0 rounded-2xl p-3 sm:rounded-3xl sm:p-5"><app-kundli-chart [chart]="chart"/></div>
+              <div class="glass min-w-0 rounded-2xl p-3 sm:rounded-3xl sm:p-5"><app-dasha-timeline [dashas]="chart.dashas"/></div>
+              <div class="glass min-w-0 rounded-2xl p-3 sm:rounded-3xl sm:p-5 xl:col-span-2">
                 <app-chart-overview
                   [chart]="chart"
                   [predictions]="predictions()?.predictions ?? []"
                   [predictionsLoading]="predictionsLoading()"
                   [predictionsGenerated]="predictions()?.generated ?? false"/>
               </div>
-              <div class="glass rounded-3xl p-5 xl:col-span-2">
+              <div class="glass min-w-0 rounded-2xl p-3 sm:rounded-3xl sm:p-5 xl:col-span-2">
                 <app-astro-chat [chart]="chart" [language]="language()"/>
               </div>
             </div>
@@ -225,12 +225,13 @@ const initialBirth = (): BirthInput => ({
       }
 
       <footer class="mx-auto max-w-7xl mt-10 border-t border-white/10 pt-5 text-xs text-slate-500">
-        For self-reflection and cultural insight; not a substitute for professional medical, legal, or financial advice.
+        {{ i18n.t('app.footer') }}
       </footer>
     </main>
   `,
 })
 export class AppComponent {
+  readonly i18n = inject(I18nService);
   readonly chartStore = inject(ChartStoreService);
   private readonly api = inject(ApiService);
   readonly city = inject(CityService);
@@ -268,6 +269,16 @@ export class AppComponent {
 
   setLanguage(language: ReadingLanguage): void {
     this.language.set(language);
+    this.i18n.setLanguage(language);
+    document.documentElement.lang = language === 'hi' ? 'hi' : 'en';
+    const chart = this.chartStore.activeChart();
+    if (chart) {
+      this.predictionsLoading.set(true);
+      this.api.predictions(chart, language)
+        .then((result) => this.predictions.set(result))
+        .catch((error) => console.error('Failed to refresh predictions', error))
+        .finally(() => this.predictionsLoading.set(false));
+    }
   }
 
   selectCity(entry: CityEntry, partner: boolean): void {
