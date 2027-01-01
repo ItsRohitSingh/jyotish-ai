@@ -26,6 +26,10 @@ import { I18nService } from '../services/i18n.service';
       </button>
     </div>
     <p class="text-sm text-slate-400 mb-4">{{ i18n.t('chat.subtitle') }}</p>
+    <div class="mb-3 flex items-center justify-between gap-3 rounded-xl border border-antique/20 bg-antique/5 px-3 py-2 text-xs">
+      <span class="text-slate-400">Free chats remaining today</span>
+      <strong class="text-antique">{{ remaining() }}/{{ limit() }}</strong>
+    </div>
     <div class="h-72 overflow-y-auto rounded-xl border border-white/10 bg-black/20 p-4 space-y-4" aria-live="polite">
       @for (message of history(); track $index) {
         <div [class.text-right]="message.role === 'user'">
@@ -58,10 +62,16 @@ export class AstroChatComponent {
   readonly response = signal('');
   readonly streaming = signal(false);
   readonly error = signal('');
+  readonly remaining = signal(5);
+  readonly limit = signal(5);
   question = '';
 
   constructor() {
     this.history.set(this.store.history());
+    void this.api.usage().then((usage) => {
+      this.remaining.set(usage.remaining);
+      this.limit.set(usage.limit);
+    }).catch(() => {});
   }
 
   clearChat(): void {
@@ -95,9 +105,17 @@ export class AstroChatComponent {
         this.store.setHistory(completed);
       }
     } catch (error) {
-      this.error.set(error instanceof Error ? error.message : 'The reading could not be completed.');
+      const message = error instanceof Error ? error.message : 'The reading could not be completed.';
+      this.error.set(message);
+      if (message.includes('Daily') || message.includes('limit')) {
+        this.remaining.set(0);
+      }
     } finally {
       this.streaming.set(false);
+      void this.api.usage().then((usage) => {
+        this.remaining.set(usage.remaining);
+        this.limit.set(usage.limit);
+      }).catch(() => {});
     }
   }
 }

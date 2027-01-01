@@ -41,6 +41,14 @@ export class ApiService {
     return firstValueFrom(this.http.get<unknown[]>(`${API_BASE}/api/history`, { headers }));
   }
 
+  async usage(): Promise<{ used: number; limit: number; remaining: number; resetDate: string }> {
+    const headers = await this.authHeaders();
+    return firstValueFrom(this.http.get<{ used: number; limit: number; remaining: number; resetDate: string }>(
+      `${API_BASE}/api/usage`,
+      { headers },
+    ));
+  }
+
   async calculate(input: BirthInput): Promise<KundliChartData> {
     const headers = await this.authHeaders();
     return firstValueFrom(this.http.post<KundliChartData>(`${API_BASE}/api/kundli/calculate`, input, { headers }));
@@ -83,7 +91,12 @@ export class ApiService {
     });
     if (!response.ok || !response.body) {
       const body = await response.text();
-      throw new Error(body || `Consultation failed (${response.status})`);
+      let message = body;
+      try {
+        const payload = JSON.parse(body) as { error?: string };
+        if (payload.error) message = payload.error;
+      } catch {}
+      throw new Error(message || `Consultation failed (${response.status})`);
     }
 
     const reader = response.body.getReader();
