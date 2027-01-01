@@ -17,6 +17,7 @@ export class AuthService {
   readonly session = signal<Session | null>(null);
   readonly error = signal('');
   readonly loading = signal(false);
+  readonly resetMode = signal(false);
   private readonly client: SupabaseClient | null;
 
   constructor() {
@@ -35,8 +36,9 @@ export class AuthService {
       this.ready.set(true);
     });
 
-    this.client.auth.onAuthStateChange((_event, session) => {
+    this.client.auth.onAuthStateChange((event, session) => {
       this.session.set(session);
+      this.resetMode.set(event === 'PASSWORD_RECOVERY');
       this.ready.set(true);
     });
   }
@@ -51,16 +53,51 @@ export class AuthService {
     );
   }
 
-  async signUp(email: string, password: string): Promise<void> {
+  async signUp(email: string, password: string, metadata: Record<string, unknown> = {}): Promise<void> {
     await this.authenticate(() =>
-      this.client!.auth.signUp({ email, password }),
+      this.client!.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}${window.location.pathname}`,
+          data: metadata,
+        },
+      }),
     );
+    if (!this.error()) {
+      this.error.set('Please confirm your email address by clicking the link sent to your inbox. After confirmation, sign in again.');
+    }
   }
 
   async signOut(): Promise<void> {
     this.error.set('');
     const { error } = await this.client!.auth.signOut();
     if (error) this.error.set(error.message);
+  }
+
+  async resetPassword(email: string): Promise<void> {
+    this.error.set('');
+    this.loading.set(true);
+    try {
+      const redirectTo = `${window.location.origin}${window.location.pathname}#/reset-password`;
+      const { error } = await this.client!.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) this.error.set(error.message);
+      else this.error.set('Password reset link sent. Check your email.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  async updatePassword(password: string): Promise<void> {
+    this.error.set('');
+    this.loading.set(true);
+    try {
+      const { error } = await this.client!.auth.updateUser({ password });
+      if (error) this.error.set(error.message);
+      else this.error.set('Password updated successfully.');
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   async accessToken(): Promise<string | null> {

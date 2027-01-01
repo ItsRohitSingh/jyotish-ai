@@ -51,6 +51,21 @@ export class ApiService {
     await firstValueFrom(this.http.delete(`${API_BASE}/api/history`, { headers }));
   }
 
+  async saveProfile(profile: Record<string, unknown>): Promise<void> {
+    const headers = await this.authHeaders();
+    const user = this.auth.session();
+    await firstValueFrom(this.http.patch(
+      `${API_BASE}/api/profile`,
+      { ...profile, id: user?.user.id },
+      { headers },
+    ));
+  }
+
+  async profile(): Promise<unknown> {
+    const headers = await this.authHeaders();
+    return firstValueFrom(this.http.get(`${API_BASE}/api/profile`, { headers }));
+  }
+
   async usage(): Promise<{ used: number; limit: number; remaining: number; resetDate: string }> {
     const headers = await this.authHeaders();
     return firstValueFrom(this.http.get<{ used: number; limit: number; remaining: number; resetDate: string }>(

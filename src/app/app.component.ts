@@ -71,19 +71,59 @@ const initialBirth = (): BirthInput => ({
         <p class="text-sm text-slate-400">Loading account…</p>
       </main>
     } @else if (!auth.session()) {
-      <main class="grid min-h-screen place-items-center px-4 py-8">
-        <section class="glass w-full max-w-md rounded-3xl p-6 sm:p-8">
-          <div class="mb-6 text-center">
-            <p class="text-xs uppercase tracking-[.28em] text-antique">JyotishAI</p>
-            <h1 class="font-display mt-2 text-3xl">{{ authMode() === 'signup' ? 'Create your account' : 'Welcome back' }}</h1>
-            <p class="mt-2 text-sm text-slate-400">Sign in to access your authenticated Kundli workspace.</p>
+      <main class="relative min-h-screen overflow-hidden px-4 py-6 sm:px-8 sm:py-10">
+        <div class="pointer-events-none absolute inset-0 opacity-70"
+          style="background: radial-gradient(circle at 18% 18%, rgba(201,155,69,.22), transparent 34%), radial-gradient(circle at 82% 72%, rgba(91,68,180,.24), transparent 38%)"></div>
+        <div class="relative mx-auto grid min-h-[calc(100vh-3rem)] max-w-7xl items-center gap-10 lg:grid-cols-[1.05fr_.95fr]">
+          <section class="hidden px-2 lg:block lg:p-8">
+            <p class="text-xs uppercase tracking-[.35em] text-antique">A considered cosmic reading</p>
+            <h1 class="font-display mt-4 text-5xl leading-tight xl:text-6xl">Your chart,<br/><span class="gold-text">with clarity.</span></h1>
+            <p class="mt-6 max-w-xl leading-7 text-slate-300">Explore planetary patterns, dasha timing, Kundli Milan, and practical guidance grounded in Lahiri sidereal calculations.</p>
+            <div class="mt-8 grid max-w-xl grid-cols-3 gap-3">
+              <div class="glass rounded-2xl p-4"><div class="text-xl text-antique">D1</div><div class="text-xs text-slate-400">Rashi</div></div>
+              <div class="glass rounded-2xl p-4"><div class="text-xl text-antique">D9</div><div class="text-xs text-slate-400">Navamsa</div></div>
+              <div class="glass rounded-2xl p-4"><div class="text-xl text-antique">36</div><div class="text-xs text-slate-400">Guna Milan</div></div>
+            </div>
+          </section>
+          <section class="glass relative w-full max-w-md justify-self-center rounded-3xl p-6 sm:p-8 lg:justify-self-end">
+          <div class="mb-7 text-center">
+            <div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-antique/40 bg-antique/10">
+              <svg lucideMoon class="h-7 w-7 text-antique"></svg>
+            </div>
+            <p class="mt-4 text-xs uppercase tracking-[.32em] text-antique">JyotishAI</p>
+            <h1 class="font-display mt-2 text-3xl">{{ authMode() === 'signup' ? 'Begin your journey' : 'Welcome back' }}</h1>
+            <p class="mt-2 text-sm leading-6 text-slate-400">Your personalized Vedic companion for charts, timing, and thoughtful guidance.</p>
           </div>
           @if (!auth.configured) {
             <p class="rounded-xl bg-red-950/40 p-3 text-sm text-red-200">
               Supabase is not configured. Add its URL and anon key to runtime-config.js.
             </p>
+          } @else if (auth.resetMode()) {
+            <main class="grid min-h-screen place-items-center px-4 py-8">
+              <section class="glass w-full max-w-md rounded-3xl p-6 sm:p-8">
+                <h1 class="font-display text-3xl">Set a new password</h1>
+                <p class="mt-2 text-sm text-slate-400">Choose a strong password for your account.</p>
+                <form class="mt-6 space-y-4" (submit)="completePasswordReset($event)">
+                  <label class="block text-sm text-slate-300">New password
+                    <input class="field mt-1" type="password" minlength="6" required [value]="newPassword()" (input)="newPassword.set($any($event.target).value)" />
+                  </label>
+                  @if (auth.error()) { <p class="text-sm text-antique">{{ auth.error() }}</p> }
+                  <button class="btn-primary w-full" [disabled]="auth.loading() || newPassword().length < 6">Update password</button>
+                </form>
+              </section>
+            </main>
           } @else {
             <form (submit)="authenticate($event)" class="space-y-4">
+              @if (authMode() === 'signup') {
+                <label class="block text-sm text-slate-300">Full name
+                  <input class="field mt-1" type="text" autocomplete="name" required [value]="signupName()"
+                    (input)="signupName.set($any($event.target).value)" />
+                </label>
+                <label class="block text-sm text-slate-300">Mobile number
+                  <input class="field mt-1" type="tel" autocomplete="tel" required [value]="signupMobile()"
+                    (input)="signupMobile.set($any($event.target).value)" />
+                </label>
+              }
               <label class="block text-sm text-slate-300">Email
                 <input class="field mt-1" type="email" autocomplete="email" required [value]="email()"
                   (input)="email.set($any($event.target).value)" />
@@ -92,7 +132,17 @@ const initialBirth = (): BirthInput => ({
                 <input class="field mt-1" type="password" autocomplete="current-password" minlength="6" required
                   [value]="password()" (input)="password.set($any($event.target).value)" />
               </label>
-              @if (auth.error()) { <p class="text-sm text-red-300">{{ auth.error() }}</p> }
+              @if (auth.error()) {
+                <p [class.text-antique]="auth.error().includes('confirm')"
+                  [class.text-red-300]="!auth.error().includes('confirm')"
+                  class="rounded-xl border border-white/10 bg-black/20 p-3 text-sm">{{ auth.error() }}</p>
+              }
+              @if (authMode() === 'signin') {
+                <button type="button" class="block text-right text-xs text-antique" (click)="requestPasswordReset()">Forgot password?</button>
+              }
+              @if (authMode() === 'signup' && auth.error().includes('confirm')) {
+                <button type="button" class="btn-secondary w-full" (click)="switchToSignIn()">Back to sign in</button>
+              }
               <button class="btn-primary w-full" [disabled]="auth.loading()">
                 {{ auth.loading() ? 'Please wait…' : authMode() === 'signup' ? 'Create account' : 'Sign in' }}
               </button>
@@ -102,7 +152,8 @@ const initialBirth = (): BirthInput => ({
               {{ authMode() === 'signup' ? 'Already have an account? Sign in' : 'New here? Create an account' }}
             </button>
           }
-        </section>
+          </section>
+        </div>
       </main>
     } @else {
     <main class="min-h-screen w-full overflow-x-hidden px-3 py-4 sm:px-4 md:px-8 md:py-8">
@@ -124,10 +175,48 @@ const initialBirth = (): BirthInput => ({
           <option value="hinglish" [selected]="language() === 'hinglish'">Hinglish</option>
         </select>
         <button type="button" class="btn-secondary px-3 py-2 text-xs" (click)="auth.signOut()">Sign out</button>
+        <button type="button" class="btn-secondary px-3 py-2 text-xs" (click)="showProfile.set(!showProfile())">My Profile</button>
         </div>
       </header>
 
-      @if (historyEntries().length || historyLoading()) {
+      @if (showProfile()) {
+        <section class="glass mx-auto mb-6 max-w-7xl rounded-3xl p-5 sm:p-7">
+          <div class="mb-5 flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs uppercase tracking-[.25em] text-antique">Account</p>
+              <h2 class="font-display text-2xl">My Profile</h2>
+            </div>
+            <button type="button" class="btn-secondary px-3 py-1 text-xs" (click)="showProfile.set(false)">Close</button>
+          </div>
+          <div class="grid gap-4 md:grid-cols-2">
+            <label class="text-sm text-slate-300">Full name
+              <input class="field mt-1" [value]="profileName()" (input)="profileName.set($any($event.target).value)" />
+            </label>
+            <label class="text-sm text-slate-300">Mobile number
+              <input class="field mt-1" type="tel" [value]="profileMobile()" (input)="profileMobile.set($any($event.target).value)" />
+            </label>
+            <label class="text-sm text-slate-300">Date of birth
+              <input class="field mt-1" type="date" [value]="profileDob()" (input)="profileDob.set($any($event.target).value)" />
+            </label>
+            <label class="text-sm text-slate-300">Place
+              <input class="field mt-1" [value]="profilePlace()" (input)="profilePlace.set($any($event.target).value)" />
+            </label>
+            <label class="text-sm text-slate-300">Timezone
+              <input class="field mt-1" [value]="profileTimezone()" (input)="profileTimezone.set($any($event.target).value)" />
+            </label>
+            <label class="text-sm text-slate-300">New password
+              <input class="field mt-1" type="password" autocomplete="new-password" [value]="newPassword()" (input)="newPassword.set($any($event.target).value)" />
+            </label>
+          </div>
+          @if (profileMessage()) { <p class="mt-4 text-sm text-antique">{{ profileMessage() }}</p> }
+          <div class="mt-5 flex flex-wrap gap-2">
+            <button type="button" class="btn-primary" (click)="saveProfile()">Save profile</button>
+            <button type="button" class="btn-secondary" [disabled]="newPassword().length < 6" (click)="changePassword()">Update password</button>
+          </div>
+        </section>
+      }
+
+      @if (!showProfile() && (historyEntries().length || historyLoading())) {
         <section class="mx-auto mb-6 max-w-7xl rounded-2xl border border-antique/20 bg-black/20 p-4">
           <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -158,7 +247,7 @@ const initialBirth = (): BirthInput => ({
         </section>
       }
 
-      @if (!chartStore.activeChart() && !milanResult()) {
+      @if (!showProfile() && !chartStore.activeChart() && !milanResult()) {
         <section class="mx-auto max-w-6xl grid lg:grid-cols-[1fr_1.15fr] gap-6 items-start">
           <div class="p-2 lg:p-8">
             <p class="text-xs uppercase tracking-[.35em] text-antique">{{ i18n.t('app.heroKicker') }}</p>
@@ -268,7 +357,7 @@ const initialBirth = (): BirthInput => ({
             </button>
           </form>
         </section>
-      } @else {
+      } @else if (!showProfile()) {
         <section class="mx-auto max-w-7xl">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div>
@@ -303,9 +392,11 @@ const initialBirth = (): BirthInput => ({
         </section>
       }
 
+      @if (!showProfile()) {
       <footer class="mx-auto max-w-7xl mt-10 border-t border-white/10 pt-5 text-xs text-slate-500">
         {{ i18n.t('app.footer') }}
       </footer>
+      }
     </main>
     }
   `,
@@ -328,8 +419,18 @@ export class AppComponent {
   readonly authMode = signal<'signin' | 'signup'>('signin');
   readonly email = signal('');
   readonly password = signal('');
+  readonly signupName = signal('');
+  readonly signupMobile = signal('');
   readonly historyEntries = signal<HistoryEntry[]>([]);
   readonly historyLoading = signal(false);
+  readonly showProfile = signal(false);
+  readonly profileName = signal('');
+  readonly profileMobile = signal('');
+  readonly profileDob = signal('');
+  readonly profilePlace = signal('');
+  readonly profileTimezone = signal('');
+  readonly newPassword = signal('');
+  readonly profileMessage = signal('');
   readonly birthModel = signal<BirthInput>(initialBirth());
   readonly partnerModel = signal<BirthInput>(initialBirth());
   readonly birthForm = form(this.birthModel, (birth) => {
@@ -347,6 +448,7 @@ export class AppComponent {
     effect(() => {
       if (this.auth.ready() && this.auth.session()) {
         void this.loadHistory();
+        void this.loadProfile();
       }
     });
   }
@@ -369,6 +471,26 @@ export class AppComponent {
       console.error('Failed to load history', error);
     } finally {
       this.historyLoading.set(false);
+    }
+  }
+
+  async loadProfile(): Promise<void> {
+    try {
+      const profile = await this.api.profile() as {
+        display_name?: string;
+        mobile_number?: string;
+        date_of_birth?: string;
+        place?: string;
+        timezone?: string;
+      } | null;
+      if (!profile) return;
+      this.profileName.set(profile.display_name ?? '');
+      this.profileMobile.set(profile.mobile_number ?? '');
+      this.profileDob.set(profile.date_of_birth ?? '');
+      this.profilePlace.set(profile.place ?? '');
+      this.profileTimezone.set(profile.timezone ?? '');
+    } catch (error) {
+      console.error('Failed to load profile', error);
     }
   }
 
@@ -406,10 +528,52 @@ export class AppComponent {
   async authenticate(event: Event): Promise<void> {
     event.preventDefault();
     if (this.authMode() === 'signup') {
-      await this.auth.signUp(this.email(), this.password());
+      await this.auth.signUp(this.email(), this.password(), {
+        full_name: this.signupName(),
+        mobile_number: this.signupMobile(),
+      });
     } else {
       await this.auth.signIn(this.email(), this.password());
     }
+  }
+
+  switchToSignIn(): void {
+    this.auth.error.set('');
+    this.authMode.set('signin');
+  }
+
+  async requestPasswordReset(): Promise<void> {
+      if (!this.email()) {
+        this.auth.error.set('Enter your email address first.');
+        return;
+      }
+      await this.auth.resetPassword(this.email());
+    }
+
+  async saveProfile(): Promise<void> {
+      this.profileMessage.set('');
+      await this.api.saveProfile({
+        display_name: this.profileName(),
+        mobile_number: this.profileMobile(),
+        date_of_birth: this.profileDob() || null,
+        place: this.profilePlace(),
+        timezone: this.profileTimezone(),
+      });
+      this.profileMessage.set('Profile saved.');
+    }
+
+  async changePassword(): Promise<void> {
+      await this.auth.updatePassword(this.newPassword());
+      this.profileMessage.set(this.auth.error());
+      this.newPassword.set('');
+  }
+
+  async completePasswordReset(event: Event): Promise<void> {
+      event.preventDefault();
+      await this.auth.updatePassword(this.newPassword());
+      if (!this.auth.error().toLowerCase().includes('success')) return;
+      this.auth.resetMode.set(false);
+      this.newPassword.set('');
   }
 
   setMode(mode: ConsultationMode): void {
