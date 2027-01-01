@@ -383,9 +383,6 @@ const initialBirth = (): BirthInput => ({
                   [predictionsLoading]="predictionsLoading()"
                   [predictionsGenerated]="predictions()?.generated ?? false"/>
               </div>
-              <div class="glass min-w-0 rounded-2xl p-3 sm:rounded-3xl sm:p-5 xl:col-span-2">
-                <app-astro-chat [chart]="chart" [language]="language()"/>
-              </div>
             </div>
           }
           }
@@ -396,6 +393,31 @@ const initialBirth = (): BirthInput => ({
       <footer class="mx-auto max-w-7xl mt-10 border-t border-white/10 pt-5 text-xs text-slate-500">
         {{ i18n.t('app.footer') }}
       </footer>
+      }
+
+      @if (!showProfile() && chartStore.activeChart() && !milanResult()) {
+        @if (chatPanelOpen()) {
+          <section class="fixed inset-x-3 bottom-20 z-50 max-h-[78vh] overflow-hidden rounded-3xl border border-antique/30 bg-midnight shadow-2xl sm:left-auto sm:right-6 sm:w-[24rem]"
+            aria-label="Ask about your Kundli">
+            <div class="flex items-center justify-between border-b border-white/10 px-4 py-3">
+              <div>
+                <p class="text-xs uppercase tracking-[.2em] text-antique">AI companion</p>
+                <h3 class="font-display text-lg">Ask about your Kundli</h3>
+              </div>
+              <button type="button" class="btn-secondary px-3 py-1 text-xs" (click)="chatPanelOpen.set(false)">Close</button>
+            </div>
+            <div class="max-h-[68vh] overflow-y-auto p-3">
+              <app-astro-chat [chart]="chartStore.activeChart()!" [language]="language()"/>
+            </div>
+          </section>
+        }
+        <button type="button"
+          class="fixed bottom-5 right-5 z-50 grid h-14 w-14 place-items-center rounded-full border border-antique/50 bg-gradient-to-br from-antique to-saffron text-midnight shadow-2xl"
+          [attr.aria-label]="chatPanelOpen() ? 'Close Kundli chat' : 'Open Kundli chat'"
+          [attr.title]="chatPanelOpen() ? 'Close chat' : 'Ask about your Kundli'"
+          (click)="chatPanelOpen.update((open) => !open)">
+          <svg lucideSparkles class="h-6 w-6"></svg>
+        </button>
       }
     </main>
     }
@@ -424,6 +446,7 @@ export class AppComponent {
   readonly historyEntries = signal<HistoryEntry[]>([]);
   readonly historyLoading = signal(false);
   readonly showProfile = signal(false);
+  readonly chatPanelOpen = signal(false);
   readonly profileName = signal('');
   readonly profileMobile = signal('');
   readonly profileDob = signal('');
@@ -615,6 +638,7 @@ export class AppComponent {
     this.milanResult.set(null);
     this.predictions.set(null);
     this.error.set('');
+    this.chatPanelOpen.set(false);
   }
 
   private milanInputFromChart(chart: KundliChartData): BirthInput {
