@@ -276,16 +276,6 @@ const initialBirth = (): BirthInput => ({
             <button class="btn-secondary w-full sm:w-auto" (click)="chartStore.activeChart.set(null)">{{ i18n.t('app.newChart') }}</button>
           </div>
 
-          @if (chartStore.charts().length) {
-            <div class="flex max-w-full gap-2 overflow-x-auto pb-4 snap-x">
-              @for (saved of chartStore.charts(); track saved.id) {
-                <button class="btn-secondary whitespace-nowrap" (click)="chartStore.activate(saved.chart)">
-                  {{ saved.chart.meta.name }} · {{ saved.chart.meta.dob }}
-                </button>
-              }
-            </div>
-          }
-
           @if (milanResult(); as milan) {
             <app-milan-view [result]="milan"/>
           }
