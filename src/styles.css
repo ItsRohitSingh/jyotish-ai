@@ -19,6 +19,16 @@ img, svg, canvas { max-width: 100%; }
   table { font-size: .78rem; }
   app-root, app-kundli-chart, app-dasha-timeline, app-chart-overview, app-astro-chat { display: block; min-width: 0; max-width: 100%; }
 }
+
+  .markdown { overflow-wrap: anywhere; }
+  .markdown p { margin: .35rem 0; }
+  .markdown p:first-child { margin-top: 0; }
+  .markdown p:last-child { margin-bottom: 0; }
+  .markdown strong { color: #f3d89b; font-weight: 700; }
+  .markdown ul, .markdown ol { margin: .35rem 0; padding-left: 1.25rem; }
+  .markdown ul { list-style: disc; }
+  .markdown ol { list-style: decimal; }
+  .markdown h1, .markdown h2, .markdown h3 { color: #f3d89b; font-weight: 700; margin: .65rem 0 .35rem; }
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 .glass { background: linear-gradient(145deg, rgba(30,27,75,.82), rgba(13,12,35,.72)); border: 1px solid rgba(201,155,69,.18); box-shadow: 0 24px 80px rgba(0,0,0,.28); backdrop-filter: blur(18px); }

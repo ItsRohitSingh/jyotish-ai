@@ -41,6 +41,16 @@ export class ApiService {
     return firstValueFrom(this.http.get<unknown[]>(`${API_BASE}/api/history`, { headers }));
   }
 
+  async removeHistory(id: string, kind: 'chart' | 'chat'): Promise<void> {
+    const headers = await this.authHeaders();
+    await firstValueFrom(this.http.delete(`${API_BASE}/api/history/${encodeURIComponent(id)}?kind=${kind}`, { headers }));
+  }
+
+  async clearHistory(): Promise<void> {
+    const headers = await this.authHeaders();
+    await firstValueFrom(this.http.delete(`${API_BASE}/api/history`, { headers }));
+  }
+
   async usage(): Promise<{ used: number; limit: number; remaining: number; resetDate: string }> {
     const headers = await this.authHeaders();
     return firstValueFrom(this.http.get<{ used: number; limit: number; remaining: number; resetDate: string }>(
@@ -78,6 +88,7 @@ export class ApiService {
     history: ChatMessage[],
     language: ReadingLanguage,
     onChunk: (text: string) => void,
+    sessionId?: string,
   ): Promise<void> {
     const token = await this.auth.accessToken();
     const response = await fetch(`${API_BASE}/api/kundli/ask`, {
@@ -87,7 +98,7 @@ export class ApiService {
         Accept: 'text/event-stream',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ chartData, question, history, language }),
+      body: JSON.stringify({ chartData, question, history, language, sessionId }),
     });
     if (!response.ok || !response.body) {
       const body = await response.text();
@@ -97,6 +108,17 @@ export class ApiService {
         if (payload.error) message = payload.error;
       } catch {}
       throw new Error(message || `Consultation failed (${response.status})`);
+    }
+
+    const remainingHeader = response.headers.get('X-RateLimit-Remaining');
+    const limitHeader = response.headers.get('X-RateLimit-Limit');
+    if (remainingHeader !== null) {
+      window.dispatchEvent(new CustomEvent('jyotish-usage', {
+        detail: {
+          remaining: Number(remainingHeader),
+          limit: Number(limitHeader ?? '5'),
+        },
+      }));
     }
 
     const reader = response.body.getReader();

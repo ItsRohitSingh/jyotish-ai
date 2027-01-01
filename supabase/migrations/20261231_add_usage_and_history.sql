@@ -33,6 +33,11 @@ create table if not exists public.chat_sessions (
   updated_at timestamptz not null default now()
 );
 
+alter table public.chat_sessions
+  add column if not exists messages jsonb not null default '[]'::jsonb,
+  add column if not exists language text,
+  add column if not exists chart_data jsonb;
+
 create table if not exists public.chat_messages (
   id uuid primary key default gen_random_uuid(),
   session_id uuid not null references public.chat_sessions(id) on delete cascade,
@@ -57,6 +62,13 @@ create policy "Users read own chat sessions" on public.chat_sessions
   for select using ((select auth.uid()) = user_id);
 create policy "Users insert own chat sessions" on public.chat_sessions
   for insert with check ((select auth.uid()) = user_id);
+create policy "Users update own chat sessions" on public.chat_sessions
+  for update using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+create policy "Users delete own chat sessions" on public.chat_sessions
+  for delete using ((select auth.uid()) = user_id);
+create policy "Users delete own query history" on public.query_history
+  for delete using ((select auth.uid()) = user_id);
 create policy "Users read own chat messages" on public.chat_messages
   for select using ((select auth.uid()) = user_id);
 create policy "Users insert own chat messages" on public.chat_messages

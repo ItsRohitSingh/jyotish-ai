@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal } from '@angular/core';
 import { form, FormField, required } from '@angular/forms/signals';
 import {
   LucideMapPin,
@@ -24,6 +24,17 @@ import type {
   MilanResult,
   ReadingLanguage,
 } from './types';
+
+interface HistoryEntry {
+  id: string;
+  kind: 'chat' | 'chart';
+  title: string;
+  chart: KundliChartData | null;
+  messages: Array<{ role: 'user' | 'assistant'; content: string; timestamp?: string }>;
+  language: ReadingLanguage;
+  createdAt: string;
+  updatedAt: string;
+}
 
 type ConsultationMode = 'single' | 'milan' | 'transit';
 
@@ -114,6 +125,37 @@ const initialBirth = (): BirthInput => ({
         <button type="button" class="btn-secondary px-3 py-2 text-xs" (click)="auth.signOut()">Sign out</button>
         </div>
       </header>
+
+      @if (historyEntries().length || historyLoading()) {
+        <section class="mx-auto mb-6 max-w-7xl rounded-2xl border border-antique/20 bg-black/20 p-4">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-xs uppercase tracking-[.25em] text-antique">Search history</p>
+              <p class="text-sm text-slate-400">Open a previous Kundli and chat.</p>
+            </div>
+            @if (historyEntries().length) {
+              <button type="button" class="btn-secondary px-3 py-1 text-xs" (click)="clearHistory()">Clear all history</button>
+            }
+          </div>
+          @if (historyLoading()) {
+            <p class="text-sm text-slate-400">Loading history…</p>
+          } @else {
+            <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              @for (entry of historyEntries(); track entry.id) {
+                <div class="flex min-w-0 items-center gap-2 rounded-xl border border-white/10 bg-black/20 p-3">
+                  <button type="button" class="min-w-0 flex-1 text-left" (click)="openHistory(entry)">
+                    <span class="block truncate font-semibold text-antique">{{ entry.title }}</span>
+                    <span class="block text-xs text-slate-400">{{ entry.kind === 'chat' ? 'Kundli & chat' : 'Kundli' }} · {{ formatDate(entry.updatedAt) }}</span>
+                  </button>
+                  <button type="button" class="shrink-0 rounded-lg px-2 py-1 text-sm text-red-300 hover:bg-red-950/40"
+                    [attr.aria-label]="'Remove ' + entry.title"
+                    (click)="removeHistory(entry)">×</button>
+                </div>
+              }
+            </div>
+          }
+        </section>
+      }
 
       @if (!chartStore.activeChart()) {
         <section class="mx-auto max-w-6xl grid lg:grid-cols-[1fr_1.15fr] gap-6 items-start">
@@ -292,6 +334,8 @@ export class AppComponent {
   readonly authMode = signal<'signin' | 'signup'>('signin');
   readonly email = signal('');
   readonly password = signal('');
+  readonly historyEntries = signal<HistoryEntry[]>([]);
+  readonly historyLoading = signal(false);
   readonly birthModel = signal<BirthInput>(initialBirth());
   readonly partnerModel = signal<BirthInput>(initialBirth());
   readonly birthForm = form(this.birthModel, (birth) => {
@@ -304,11 +348,53 @@ export class AppComponent {
     required(partner.dob);
     required(partner.place);
   });
+
+  constructor() {
+    effect(() => {
+      if (this.auth.ready() && this.auth.session()) {
+        void this.loadHistory();
+      }
+    });
+  }
   readonly starterQuestions = [
     'How will my career shift during this Saturn transit?',
     'When is my strongest window for marriage?',
     'What does my current Mahadasha mean?',
   ];
+
+  formatDate(value: string): string {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+  }
+
+  async loadHistory(): Promise<void> {
+    this.historyLoading.set(true);
+    try {
+      this.historyEntries.set(await this.api.history() as HistoryEntry[]);
+    } catch (error) {
+      console.error('Failed to load history', error);
+    } finally {
+      this.historyLoading.set(false);
+    }
+  }
+
+  openHistory(entry: HistoryEntry): void {
+    if (!entry.chart) return;
+    this.chartStore.save(entry.chart);
+    this.chartStore.setHistory(entry.messages);
+    localStorage.setItem('jyotish-ai-chat-session', entry.kind === 'chat' ? entry.id : '');
+    this.predictions.set(null);
+  }
+
+  async removeHistory(entry: HistoryEntry): Promise<void> {
+    await this.api.removeHistory(entry.id, entry.kind);
+    this.historyEntries.update((entries) => entries.filter((item) => item.id !== entry.id));
+  }
+
+  async clearHistory(): Promise<void> {
+    await this.api.clearHistory();
+    this.historyEntries.set([]);
+  }
 
   async authenticate(event: Event): Promise<void> {
     event.preventDefault();

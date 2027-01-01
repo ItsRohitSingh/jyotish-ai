@@ -38,6 +38,8 @@ const base: Copy = {
   'chat.subtitle': 'Ask any question about your chart, timing, relationships, career, health, or dasha cycle.',
   'chat.placeholder': 'Ask a question related to your Kundli…',
   'chat.send': 'Send question',
+  'chat.limitTooltip': 'Daily limit exhausted. Please try again tomorrow.',
+  'chat.limitLoadError': 'Unable to verify today’s remaining limit. Please try again.',
 };
 
 const translations: Record<Exclude<ReadingLanguage, 'en'>, Copy> = {
@@ -75,6 +77,8 @@ const translations: Record<Exclude<ReadingLanguage, 'en'>, Copy> = {
     'chat.subtitle': 'कुंडली, समय, रिश्ते, करियर, स्वास्थ्य या दशा के बारे में कोई प्रश्न पूछें।',
     'chat.placeholder': 'अपनी कुंडली से संबंधित प्रश्न पूछें…',
     'chat.send': 'प्रश्न भेजें',
+    'chat.limitTooltip': 'आज की दैनिक सीमा समाप्त हो गई है। कृपया कल फिर प्रयास करें।',
+    'chat.limitLoadError': 'आज की शेष सीमा सत्यापित नहीं हो सकी। कृपया फिर प्रयास करें।',
   },
   hinglish: {
     'app.tagline': 'Vedic companion',
@@ -110,6 +114,8 @@ const translations: Record<Exclude<ReadingLanguage, 'en'>, Copy> = {
     'chat.subtitle': 'Chart, timing, relationships, career, health ya dasha cycle ke baare mein koi sawal poochhein.',
     'chat.placeholder': 'Apni Kundli se related sawal poochhein…',
     'chat.send': 'Sawal bhejein',
+    'chat.limitTooltip': 'Daily limit khatam ho gayi hai. Kal dobara try karein.',
+    'chat.limitLoadError': 'Aaj ki remaining limit verify nahi ho saki. Please dobara try karein.',
   },
 };
 
