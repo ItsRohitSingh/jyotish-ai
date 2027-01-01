@@ -15,6 +15,7 @@ import { ApiService } from './services/api.service';
 import { ChartStoreService } from './services/chart-store.service';
 import { CityService } from './services/city.service';
 import { I18nService } from './services/i18n.service';
+import { AuthService } from './services/auth.service';
 import type {
   BirthInput,
   CityEntry,
@@ -53,6 +54,45 @@ const initialBirth = (): BirthInput => ({
     MilanViewComponent,
   ],
   template: `
+    @if (!auth.ready()) {
+      <main class="grid min-h-screen place-items-center px-4">
+        <p class="text-sm text-slate-400">Loading account…</p>
+      </main>
+    } @else if (!auth.session()) {
+      <main class="grid min-h-screen place-items-center px-4 py-8">
+        <section class="glass w-full max-w-md rounded-3xl p-6 sm:p-8">
+          <div class="mb-6 text-center">
+            <p class="text-xs uppercase tracking-[.28em] text-antique">JyotishAI</p>
+            <h1 class="font-display mt-2 text-3xl">{{ authMode() === 'signup' ? 'Create your account' : 'Welcome back' }}</h1>
+            <p class="mt-2 text-sm text-slate-400">Sign in to access your authenticated Kundli workspace.</p>
+          </div>
+          @if (!auth.configured) {
+            <p class="rounded-xl bg-red-950/40 p-3 text-sm text-red-200">
+              Supabase is not configured. Add its URL and anon key to runtime-config.js.
+            </p>
+          } @else {
+            <form (submit)="authenticate($event)" class="space-y-4">
+              <label class="block text-sm text-slate-300">Email
+                <input class="field mt-1" type="email" autocomplete="email" required [value]="email()"
+                  (input)="email.set($any($event.target).value)" />
+              </label>
+              <label class="block text-sm text-slate-300">Password
+                <input class="field mt-1" type="password" autocomplete="current-password" minlength="6" required
+                  [value]="password()" (input)="password.set($any($event.target).value)" />
+              </label>
+              @if (auth.error()) { <p class="text-sm text-red-300">{{ auth.error() }}</p> }
+              <button class="btn-primary w-full" [disabled]="auth.loading()">
+                {{ auth.loading() ? 'Please wait…' : authMode() === 'signup' ? 'Create account' : 'Sign in' }}
+              </button>
+            </form>
+            <button type="button" class="mt-4 w-full text-sm text-antique"
+              (click)="authMode.set(authMode() === 'signup' ? 'signin' : 'signup')">
+              {{ authMode() === 'signup' ? 'Already have an account? Sign in' : 'New here? Create an account' }}
+            </button>
+          }
+        </section>
+      </main>
+    } @else {
     <main class="min-h-screen w-full overflow-x-hidden px-3 py-4 sm:px-4 md:px-8 md:py-8">
       <header class="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-4 mb-8">
         <div class="flex min-w-0 items-center gap-3">
@@ -64,12 +104,15 @@ const initialBirth = (): BirthInput => ({
             <p class="text-[10px] uppercase tracking-[.28em] text-slate-500">{{ i18n.t('app.tagline') }}</p>
           </div>
         </div>
+        <div class="flex items-center gap-2">
         <select class="field w-full max-w-[12rem] py-2 text-sm sm:w-auto" aria-label="Reading language"
           [value]="language()" (change)="setLanguage($any($event.target).value)">
           <option value="en" [selected]="language() === 'en'">English</option>
           <option value="hi" [selected]="language() === 'hi'">हिंदी</option>
           <option value="hinglish" [selected]="language() === 'hinglish'">Hinglish</option>
         </select>
+        <button type="button" class="btn-secondary px-3 py-2 text-xs" (click)="auth.signOut()">Sign out</button>
+        </div>
       </header>
 
       @if (!chartStore.activeChart()) {
@@ -228,10 +271,12 @@ const initialBirth = (): BirthInput => ({
         {{ i18n.t('app.footer') }}
       </footer>
     </main>
+    }
   `,
 })
 export class AppComponent {
   readonly i18n = inject(I18nService);
+  readonly auth = inject(AuthService);
   readonly chartStore = inject(ChartStoreService);
   private readonly api = inject(ApiService);
   readonly city = inject(CityService);
@@ -244,6 +289,9 @@ export class AppComponent {
   readonly milanResult = signal<MilanResult | null>(null);
   readonly predictions = signal<LifeAreaPredictionsResult | null>(null);
   readonly predictionsLoading = signal(false);
+  readonly authMode = signal<'signin' | 'signup'>('signin');
+  readonly email = signal('');
+  readonly password = signal('');
   readonly birthModel = signal<BirthInput>(initialBirth());
   readonly partnerModel = signal<BirthInput>(initialBirth());
   readonly birthForm = form(this.birthModel, (birth) => {
@@ -261,6 +309,15 @@ export class AppComponent {
     'When is my strongest window for marriage?',
     'What does my current Mahadasha mean?',
   ];
+
+  async authenticate(event: Event): Promise<void> {
+    event.preventDefault();
+    if (this.authMode() === 'signup') {
+      await this.auth.signUp(this.email(), this.password());
+    } else {
+      await this.auth.signIn(this.email(), this.password());
+    }
+  }
 
   setMode(mode: ConsultationMode): void {
     this.mode.set(mode);

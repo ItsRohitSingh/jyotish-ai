@@ -9,10 +9,15 @@ import type {
   MilanResult,
   ReadingLanguage,
 } from '../types';
+import { AuthService } from './auth.service';
 
 declare global {
   interface Window {
-    __JYOTISH_CONFIG__?: { apiUrl?: string };
+    __JYOTISH_CONFIG__?: {
+      apiUrl?: string;
+      supabaseUrl?: string;
+      supabaseAnonKey?: string;
+    };
   }
 }
 
@@ -24,23 +29,38 @@ export const API_BASE =
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
 
-  calculate(input: BirthInput): Promise<KundliChartData> {
-    return firstValueFrom(this.http.post<KundliChartData>(`${API_BASE}/api/kundli/calculate`, input));
+  private async authHeaders(): Promise<Record<string, string>> {
+    const token = await this.auth.accessToken();
+    return token ? { Authorization: `Bearer ${token}` } : {};
   }
 
-  milan(personA: BirthInput, personB: BirthInput, language: ReadingLanguage): Promise<MilanResult> {
+  async history(): Promise<unknown[]> {
+    const headers = await this.authHeaders();
+    return firstValueFrom(this.http.get<unknown[]>(`${API_BASE}/api/history`, { headers }));
+  }
+
+  async calculate(input: BirthInput): Promise<KundliChartData> {
+    const headers = await this.authHeaders();
+    return firstValueFrom(this.http.post<KundliChartData>(`${API_BASE}/api/kundli/calculate`, input, { headers }));
+  }
+
+  async milan(personA: BirthInput, personB: BirthInput, language: ReadingLanguage): Promise<MilanResult> {
+    const headers = await this.authHeaders();
     return firstValueFrom(this.http.post<MilanResult>(`${API_BASE}/api/kundli/milan`, {
       personA,
       personB,
       language,
-    }));
+    }, { headers }));
   }
 
-  predictions(chartData: KundliChartData, language: ReadingLanguage): Promise<LifeAreaPredictionsResult> {
+  async predictions(chartData: KundliChartData, language: ReadingLanguage): Promise<LifeAreaPredictionsResult> {
+    const headers = await this.authHeaders();
     return firstValueFrom(this.http.post<LifeAreaPredictionsResult>(
       `${API_BASE}/api/kundli/predictions`,
       { chartData, language },
+      { headers },
     ));
   }
 
@@ -51,11 +71,13 @@ export class ApiService {
     language: ReadingLanguage,
     onChunk: (text: string) => void,
   ): Promise<void> {
+    const token = await this.auth.accessToken();
     const response = await fetch(`${API_BASE}/api/kundli/ask`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Accept: 'text/event-stream',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify({ chartData, question, history, language }),
     });
