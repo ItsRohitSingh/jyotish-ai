@@ -93,11 +93,19 @@ begin
   end if;
 
   if p_operation = 'ask' then
-    select coalesce(daily_chat_limit, p_limit)
+    select coalesce(p.daily_chat_limit, p_limit)
     into v_limit
-    from public.profiles
-    where id = v_user_id;
+    from public.profiles p
+    where p.id = v_user_id;
+
+    if v_limit is null then
+      v_limit := p_limit;
+    end if;
   end if;
+
+  insert into public.daily_usage(user_id, usage_date, operation, request_count)
+  values (v_user_id, v_today, p_operation, 0)
+  on conflict (user_id, usage_date, operation) do nothing;
 
   insert into public.daily_usage(user_id, usage_date, operation, request_count)
   values (v_user_id, v_today, p_operation, 1)
