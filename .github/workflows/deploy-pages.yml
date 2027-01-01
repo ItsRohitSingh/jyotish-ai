@@ -29,10 +29,19 @@ jobs:
       - name: Configure worker API URL
         env:
           WORKER_API_URL: ${{ vars.WORKER_API_URL }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
         run: |
-          if [ -n "$WORKER_API_URL" ]; then
-            printf "window.__JYOTISH_CONFIG__ = { apiUrl: %s };\\n" "$(node -p 'JSON.stringify(process.env.WORKER_API_URL)')" > public/runtime-config.js
-          fi
+          node - <<'NODE'
+          const fs = require('fs');
+          const config = {
+            apiUrl: process.env.WORKER_API_URL || 'http://localhost:8787',
+            supabaseUrl: process.env.SUPABASE_URL || '',
+            supabaseAnonKey: process.env.SUPABASE_ANON_KEY || '',
+          };
+          fs.writeFileSync('public/runtime-config.js',
+            `window.__JYOTISH_CONFIG__ = ${JSON.stringify(config, null, 2)};\n`);
+          NODE
       - run: npm run build -- --base-href="/${{ github.event.repository.name }}/"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
