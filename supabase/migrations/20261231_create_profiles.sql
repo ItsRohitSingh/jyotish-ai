@@ -27,7 +27,7 @@ language plpgsql
 security definer set search_path = public
 as $$
 begin
-  insert into public.profiles (id, email)
+  insert into public.profiles (id, email, display_name, mobile_number)
   values (
     new.id,
     new.email,

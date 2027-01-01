@@ -7,6 +7,7 @@ declare global {
       apiUrl?: string;
       supabaseUrl?: string;
       supabaseAnonKey?: string;
+      authRedirectUrl?: string;
     };
   }
 }
@@ -59,7 +60,8 @@ export class AuthService {
         email,
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}${window.location.pathname}`,
+          emailRedirectTo: window.__JYOTISH_CONFIG__?.authRedirectUrl
+            || `${window.location.origin}${window.location.pathname}`,
           data: metadata,
         },
       }),

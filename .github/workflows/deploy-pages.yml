@@ -31,6 +31,7 @@ jobs:
           WORKER_API_URL: ${{ vars.WORKER_API_URL }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          AUTH_REDIRECT_URL: ${{ vars.AUTH_REDIRECT_URL }}
         run: |
           node - <<'NODE'
           const fs = require('fs');
@@ -38,6 +39,7 @@ jobs:
             apiUrl: process.env.WORKER_API_URL || 'http://localhost:8787',
             supabaseUrl: process.env.SUPABASE_URL || '',
             supabaseAnonKey: process.env.SUPABASE_ANON_KEY || '',
+            authRedirectUrl: process.env.AUTH_REDIRECT_URL || '',
           };
           fs.writeFileSync('public/runtime-config.js',
             `window.__JYOTISH_CONFIG__ = ${JSON.stringify(config, null, 2)};\n`);

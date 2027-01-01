@@ -17,6 +17,7 @@ declare global {
       apiUrl?: string;
       supabaseUrl?: string;
       supabaseAnonKey?: string;
+      authRedirectUrl?: string;
     };
   }
 }
