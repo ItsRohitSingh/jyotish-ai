@@ -41,7 +41,7 @@ export class ApiService {
     return firstValueFrom(this.http.get<unknown[]>(`${API_BASE}/api/history`, { headers }));
   }
 
-  async removeHistory(id: string, kind: 'chart' | 'chat'): Promise<void> {
+  async removeHistory(id: string, kind: 'chart' | 'chat' | 'milan' | 'transit'): Promise<void> {
     const headers = await this.authHeaders();
     await firstValueFrom(this.http.delete(`${API_BASE}/api/history/${encodeURIComponent(id)}?kind=${kind}`, { headers }));
   }
@@ -59,9 +59,13 @@ export class ApiService {
     ));
   }
 
-  async calculate(input: BirthInput): Promise<KundliChartData> {
+  async calculate(input: BirthInput, consultationMode: 'single' | 'transit' = 'single'): Promise<KundliChartData> {
     const headers = await this.authHeaders();
-    return firstValueFrom(this.http.post<KundliChartData>(`${API_BASE}/api/kundli/calculate`, input, { headers }));
+    return firstValueFrom(this.http.post<KundliChartData>(
+      `${API_BASE}/api/kundli/calculate`,
+      { ...input, consultationMode },
+      { headers },
+    ));
   }
 
   async milan(personA: BirthInput, personB: BirthInput, language: ReadingLanguage): Promise<MilanResult> {

@@ -25,3 +25,6 @@ export class CityService {
     { defaultValue: { cities: [], source: 'bundled' } },
   );
 }
+
+@Injectable({ providedIn: 'root' })
+export class PartnerCityService extends CityService {}

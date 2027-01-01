@@ -13,7 +13,7 @@ import { KundliChartComponent } from './components/kundli-chart.component';
 import { MilanViewComponent } from './components/milan-view.component';
 import { ApiService } from './services/api.service';
 import { ChartStoreService } from './services/chart-store.service';
-import { CityService } from './services/city.service';
+import { CityService, PartnerCityService } from './services/city.service';
 import { I18nService } from './services/i18n.service';
 import { AuthService } from './services/auth.service';
 import type {
@@ -27,16 +27,17 @@ import type {
 
 interface HistoryEntry {
   id: string;
-  kind: 'chat' | 'chart';
+  kind: 'chat' | 'chart' | 'milan' | 'transit';
   title: string;
   chart: KundliChartData | null;
+  milan?: MilanResult;
   messages: Array<{ role: 'user' | 'assistant'; content: string; timestamp?: string }>;
   language: ReadingLanguage;
   createdAt: string;
   updatedAt: string;
 }
 
-type ConsultationMode = 'single' | 'milan' | 'transit';
+type ConsultationMode = 'single' | 'milan';
 
 const initialBirth = (): BirthInput => ({
   name: '',
@@ -145,7 +146,7 @@ const initialBirth = (): BirthInput => ({
                 <div class="flex min-w-0 items-center gap-2 rounded-xl border border-white/10 bg-black/20 p-3">
                   <button type="button" class="min-w-0 flex-1 text-left" (click)="openHistory(entry)">
                     <span class="block truncate font-semibold text-antique">{{ entry.title }}</span>
-                    <span class="block text-xs text-slate-400">{{ entry.kind === 'chat' ? 'Kundli & chat' : 'Kundli' }} · {{ formatDate(entry.updatedAt) }}</span>
+                    <span class="block text-xs text-slate-400">{{ historyKindLabel(entry.kind) }} · {{ formatDate(entry.updatedAt) }}</span>
                   </button>
                   <button type="button" class="shrink-0 rounded-lg px-2 py-1 text-sm text-red-300 hover:bg-red-950/40"
                     [attr.aria-label]="'Remove ' + entry.title"
@@ -157,7 +158,7 @@ const initialBirth = (): BirthInput => ({
         </section>
       }
 
-      @if (!chartStore.activeChart()) {
+      @if (!chartStore.activeChart() && !milanResult()) {
         <section class="mx-auto max-w-6xl grid lg:grid-cols-[1fr_1.15fr] gap-6 items-start">
           <div class="p-2 lg:p-8">
             <p class="text-xs uppercase tracking-[.35em] text-antique">{{ i18n.t('app.heroKicker') }}</p>
@@ -180,10 +181,9 @@ const initialBirth = (): BirthInput => ({
               <h3 class="font-display text-xl">{{ i18n.t('app.consultation') }}</h3>
             </div>
 
-            <div class="grid grid-cols-1 gap-2 mb-5 sm:grid-cols-3">
+            <div class="grid grid-cols-1 gap-2 mb-5 sm:grid-cols-2">
               <button type="button" class="btn-secondary" [class.selected]="mode() === 'single'" [attr.aria-pressed]="mode() === 'single'" (click)="setMode('single')">{{ i18n.t('app.single') }}</button>
               <button type="button" class="btn-secondary" [class.selected]="mode() === 'milan'" [attr.aria-pressed]="mode() === 'milan'" (click)="setMode('milan')">{{ i18n.t('app.milan') }}</button>
-              <button type="button" class="btn-secondary" [class.selected]="mode() === 'transit'" [attr.aria-pressed]="mode() === 'transit'" (click)="setMode('transit')">{{ i18n.t('app.transit') }}</button>
             </div>
 
             <div class="grid md:grid-cols-2 gap-4">
@@ -208,7 +208,7 @@ const initialBirth = (): BirthInput => ({
                 <svg lucideMapPin class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-antique pointer-events-none"></svg>
                 <input class="field field-with-icon" [formField]="birthForm.place"
                   (input)="city.query.set($any($event.target).value)" [placeholder]="i18n.t('app.placeholderCity')" autocomplete="off"/>
-                @if (city.resource.value(); as response) {
+                @if (city.query().trim().length >= 3 && city.resource.value(); as response) {
                   @if (response.cities.length) {
                     <div class="absolute z-20 mt-1 w-full rounded-xl border border-antique/20 bg-midnight p-2 shadow-2xl">
                       @for (entry of response.cities; track entry.name + entry.country) {
@@ -231,20 +231,22 @@ const initialBirth = (): BirthInput => ({
                   <label class="text-sm">{{ i18n.t('app.partnerName') }}<input class="field mt-1" [formField]="partnerForm.name"/></label>
                   <label class="text-sm">{{ i18n.t('app.dob') }}<input class="field mt-1" type="date" [formField]="partnerForm.dob"/></label>
                   <label class="text-sm">{{ i18n.t('app.birthTime') }}<input class="field mt-1" type="time" [formField]="partnerForm.tob"/></label>
-                  <label class="text-sm">{{ i18n.t('app.birthPlace') }}<input class="field mt-1" [formField]="partnerForm.place"
-                    (input)="partnerCity.query.set($any($event.target).value)" autocomplete="off"/></label>
-                </div>
-                @if (partnerCity.resource.value(); as response) {
-                  @if (response.cities.length) {
-                    <div class="mt-2 rounded-xl border border-antique/20 p-2">
-                      @for (entry of response.cities; track entry.name + entry.country) {
-                        <button type="button" class="block w-full text-left px-3 py-2 hover:bg-antique/10" (click)="selectCity(entry, true)">
-                          {{ entry.name }}, {{ entry.country }}
-                        </button>
+                  <label class="relative block text-sm">{{ i18n.t('app.birthPlace') }}
+                    <input class="field mt-1" [formField]="partnerForm.place"
+                      (input)="partnerCity.query.set($any($event.target).value)" autocomplete="off"/>
+                    @if (partnerCity.query().trim().length >= 3 && partnerCity.resource.value(); as response) {
+                      @if (response.cities.length) {
+                        <div class="absolute z-30 mt-1 w-full rounded-xl border border-antique/20 bg-midnight p-2 shadow-2xl">
+                          @for (entry of response.cities; track entry.name + entry.country) {
+                            <button type="button" class="block w-full rounded-lg px-3 py-2 text-left hover:bg-antique/10" (click)="selectCity(entry, true)">
+                              {{ entry.name }}, {{ entry.country }}
+                            </button>
+                          }
+                        </div>
                       }
-                    </div>
-                  }
-                }
+                    }
+                  </label>
+                </div>
               </div>
             }
 
@@ -273,13 +275,14 @@ const initialBirth = (): BirthInput => ({
               <p class="text-xs uppercase tracking-[.25em] text-antique">{{ i18n.t('app.workspace') }}</p>
               <h2 class="font-display text-2xl break-words sm:text-3xl">{{ chartStore.activeChart()?.meta?.name }}</h2>
             </div>
-            <button class="btn-secondary w-full sm:w-auto" (click)="chartStore.activeChart.set(null)">{{ i18n.t('app.newChart') }}</button>
+            <button class="btn-secondary w-full sm:w-auto" (click)="newChart()">{{ i18n.t('app.newChart') }}</button>
           </div>
 
           @if (milanResult(); as milan) {
             <app-milan-view [result]="milan"/>
           }
 
+          @if (!milanResult()) {
           @if (chartStore.activeChart(); as chart) {
             <div class="grid min-w-0 gap-4 mt-5 xl:grid-cols-[1fr_1fr] xl:gap-5">
               <div class="glass min-w-0 rounded-2xl p-3 sm:rounded-3xl sm:p-5"><app-kundli-chart [chart]="chart"/></div>
@@ -295,6 +298,7 @@ const initialBirth = (): BirthInput => ({
                 <app-astro-chat [chart]="chart" [language]="language()"/>
               </div>
             </div>
+          }
           }
         </section>
       }
@@ -312,7 +316,7 @@ export class AppComponent {
   readonly chartStore = inject(ChartStoreService);
   private readonly api = inject(ApiService);
   readonly city = inject(CityService);
-  readonly partnerCity = inject(CityService);
+  readonly partnerCity = inject(PartnerCityService);
   readonly mode = signal<ConsultationMode>('single');
   readonly language = signal<ReadingLanguage>('en');
   readonly loading = signal(false);
@@ -369,11 +373,24 @@ export class AppComponent {
   }
 
   openHistory(entry: HistoryEntry): void {
+    if (entry.kind === 'milan' && entry.milan) {
+      this.milanResult.set(entry.milan);
+      this.chartStore.activeChart.set(null);
+      return;
+    }
     if (!entry.chart) return;
+    this.milanResult.set(null);
     this.chartStore.save(entry.chart);
     this.chartStore.setHistory(entry.messages);
     localStorage.setItem('jyotish-ai-chat-session', entry.kind === 'chat' ? entry.id : '');
     this.predictions.set(null);
+  }
+
+  historyKindLabel(kind: HistoryEntry['kind']): string {
+    if (kind === 'chat') return 'Kundli & chat';
+    if (kind === 'milan') return 'Kundli Milan';
+    if (kind === 'transit') return 'Transit';
+    return 'Kundli';
   }
 
   async removeHistory(entry: HistoryEntry): Promise<void> {
@@ -398,6 +415,8 @@ export class AppComponent {
   setMode(mode: ConsultationMode): void {
     this.mode.set(mode);
     this.error.set('');
+    this.city.query.set('');
+    this.partnerCity.query.set('');
   }
 
   setLanguage(language: ReadingLanguage): void {
@@ -412,6 +431,39 @@ export class AppComponent {
         .catch((error) => console.error('Failed to refresh predictions', error))
         .finally(() => this.predictionsLoading.set(false));
     }
+
+    const milan = this.milanResult();
+    if (milan) {
+      this.loading.set(true);
+      this.api.milan(
+        this.milanInputFromChart(milan.personAChart),
+        this.milanInputFromChart(milan.personBChart),
+        language,
+      )
+        .then((result) => this.milanResult.set(result))
+        .catch((error) => console.error('Failed to refresh Kundli Milan', error))
+        .finally(() => this.loading.set(false));
+    }
+  }
+
+  newChart(): void {
+    this.chartStore.activeChart.set(null);
+    this.milanResult.set(null);
+    this.predictions.set(null);
+    this.error.set('');
+  }
+
+  private milanInputFromChart(chart: KundliChartData): BirthInput {
+    return {
+      name: chart.meta.name,
+      dob: chart.meta.dob,
+      tob: chart.meta.tob,
+      timeUnknown: chart.meta.timeUnknown,
+      place: chart.meta.place,
+      lat: chart.meta.lat,
+      lng: chart.meta.lng,
+      timezone: chart.meta.timezone,
+    };
   }
 
   selectCity(entry: CityEntry, partner: boolean): void {
@@ -443,11 +495,9 @@ export class AppComponent {
       if (this.mode() === 'milan') {
         const result = await this.api.milan(this.birthModel(), this.partnerModel(), this.language());
         this.milanResult.set(result);
-        this.chartStore.save(result.personAChart);
-        this.chartStore.save(result.personBChart);
-        this.chartStore.activate(result.personAChart);
+        this.chartStore.activeChart.set(null);
       } else {
-        const chart = await this.api.calculate(this.birthModel());
+        const chart = await this.api.calculate(this.birthModel(), 'single');
         this.milanResult.set(null);
         this.chartStore.save(chart);
         this.predictions.set(null);
