@@ -27,9 +27,25 @@ import { PdfService } from '../services/pdf.service';
           [class.selected]="activeTab() === 'predictions'" (click)="openPredictions()">
           Detailed Predictions
         </button>
-        <button type="button" class="btn-primary ml-auto px-4 py-2 text-sm" (click)="downloadPdf()">
-          Download Kundli{{ predictions().length ? ' + Predictions' : '' }} PDF
-        </button>
+        <div class="relative ml-auto">
+          <button type="button" class="btn-primary px-4 py-2 text-sm" (click)="downloadMenuOpen.set(!downloadMenuOpen())">
+            Download Kundli PDF
+          </button>
+          @if (downloadMenuOpen()) {
+            <div class="absolute right-0 z-20 mt-2 w-64 rounded-xl border border-antique/30 bg-midnight p-2 shadow-2xl">
+              <button type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-antique/10"
+                [disabled]="pdfLoading()"
+                (click)="downloadPdf(false)">
+                Download just Kundli
+              </button>
+              <button type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-antique/10"
+                [disabled]="pdfLoading()"
+                (click)="downloadPdf(true)">
+                {{ pdfLoading() ? 'Loading Predictions…' : 'Download Kundli with Predictions' }}
+              </button>
+            </div>
+          }
+        </div>
       </div>
 
       @if (activeTab() === 'predictions') {
@@ -234,7 +250,9 @@ export class ChartOverviewComponent {
   readonly predictionsGenerated = input(false);
   readonly predictionsLoaded = output<LifeAreaPredictionsResult>();
   readonly activeTab = signal<'chart' | 'predictions'>('chart');
+  readonly downloadMenuOpen = signal(false);
   readonly predictionRequestPending = signal(false);
+  readonly pdfLoading = signal(false);
   readonly selectedHouse = signal<number | null>(null);
   readonly selectedArea = computed(() =>
     this.houseAreas.find((house) => house.number === this.selectedHouse()),
@@ -345,7 +363,26 @@ export class ChartOverviewComponent {
       .finally(() => this.predictionRequestPending.set(false));
   }
 
-  downloadPdf(): void {
-    void this.pdf.downloadKundli(this.chart(), this.predictions());
+  async downloadPdf(includePredictions: boolean): Promise<void> {
+    this.downloadMenuOpen.set(false);
+    if (!includePredictions) {
+      await this.pdf.downloadKundli(this.chart());
+      return;
+    }
+
+    this.pdfLoading.set(true);
+    try {
+      let predictions = this.predictions();
+      if (!predictions.length) {
+        const result = await this.api.predictions(this.chart(), this.language());
+        predictions = result.predictions;
+        this.predictionsLoaded.emit(result);
+      }
+      await this.pdf.downloadKundli(this.chart(), predictions);
+    } catch (error) {
+      console.error('Failed to load predictions for PDF', error);
+    } finally {
+      this.pdfLoading.set(false);
+    }
   }
 }
