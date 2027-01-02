@@ -193,4 +193,68 @@ export class ApiService {
       }
     }
   }
+
+  async streamMilanAsk(
+    milan: MilanResult,
+    question: string,
+    history: ChatMessage[],
+    language: ReadingLanguage,
+    onChunk: (text: string) => void,
+  ): Promise<void> {
+    const token = await this.auth.accessToken();
+    const response = await fetch(`${API_BASE}/api/kundli/milan/ask`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ milan, question, history, language }),
+    });
+    if (!response.ok || !response.body) {
+      const body = await response.text();
+      let message = body;
+      try {
+        const payload = JSON.parse(body) as { error?: string };
+        if (payload.error) message = payload.error;
+      } catch {}
+      throw new Error(message || `Milan consultation failed (${response.status})`);
+    }
+
+    const remainingHeader = response.headers.get('X-RateLimit-Remaining');
+    const limitHeader = response.headers.get('X-RateLimit-Limit');
+    if (remainingHeader !== null) {
+      window.dispatchEvent(new CustomEvent('jyotish-usage', {
+        detail: { remaining: Number(remainingHeader), limit: Number(limitHeader ?? '5') },
+      }));
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
+      const events = buffer.split(/\r?\n\r?\n/);
+      buffer = events.pop() ?? '';
+      for (const eventText of events) {
+        let eventName = 'message';
+        const dataLines: string[] = [];
+        for (const line of eventText.split('\n')) {
+          if (line.startsWith('event:')) eventName = line.slice(6).trim();
+          if (line.startsWith('data:')) dataLines.push(line.slice(5).replace(/^ /, ''));
+        }
+        const data = dataLines.join('\n');
+        if (eventName === 'done' || data === '[DONE]') continue;
+        if (eventName === 'token') {
+          const payload = JSON.parse(data) as { text?: unknown };
+          if (typeof payload.text === 'string') onChunk(payload.text);
+        } else if (eventName === 'error') {
+          const payload = JSON.parse(data) as { message?: unknown };
+          throw new Error(typeof payload.message === 'string' ? payload.message : 'Milan consultation failed');
+        }
+      }
+      if (done) break;
+    }
+  }
 }

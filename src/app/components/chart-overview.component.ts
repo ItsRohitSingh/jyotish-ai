@@ -1,5 +1,13 @@
-import { Component, computed, input, signal } from '@angular/core';
-import type { KundliChartData, LifeAreaPrediction, PlanetPosition } from '../types';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
+import type {
+  KundliChartData,
+  LifeAreaPrediction,
+  LifeAreaPredictionsResult,
+  PlanetPosition,
+  ReadingLanguage,
+} from '../types';
+import { ApiService } from '../services/api.service';
+import { PdfService } from '../services/pdf.service';
 
 @Component({
   selector: 'app-chart-overview',
@@ -12,24 +20,37 @@ import type { KundliChartData, LifeAreaPrediction, PlanetPosition } from '../typ
         <p class="text-sm text-slate-400 mt-2">Lahiri sidereal positions calculated for the exact birth date, time, and location.</p>
       </div>
 
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="btn-secondary px-4 py-2 text-sm"
+          [class.selected]="activeTab() === 'chart'" (click)="activeTab.set('chart')">Kundli</button>
+        <button type="button" class="btn-secondary px-4 py-2 text-sm"
+          [class.selected]="activeTab() === 'predictions'" (click)="openPredictions()">
+          Detailed Predictions
+        </button>
+        <button type="button" class="btn-primary ml-auto px-4 py-2 text-sm" (click)="downloadPdf()">
+          Download Kundli{{ predictions().length ? ' + Predictions' : '' }} PDF
+        </button>
+      </div>
+
+      @if (activeTab() === 'predictions') {
       <div class="rounded-2xl border border-antique/20 bg-antique/5 p-5">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p class="text-xs uppercase tracking-[.2em] text-antique">Gemini chart reading</p>
-            <h4 class="font-display text-xl mt-1">Basic predictions for life areas</h4>
+            <h4 class="font-display text-xl mt-1">Detailed predictions for life areas</h4>
           </div>
           @if (predictionsGenerated()) {
             <span class="rounded-full border border-antique/30 px-3 py-1 text-xs text-antique">Gemini generated</span>
           }
         </div>
-        @if (predictionsLoading()) {
+        @if (predictionsLoading() || predictionRequestPending()) {
           <p class="mt-4 text-sm text-slate-300">Gemini is reading your chart…</p>
         } @else if (predictions().length) {
           <div class="mt-4 grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
             @for (item of predictions(); track item.area) {
               <div class="rounded-xl border border-white/10 bg-black/20 p-4">
                 <div class="font-semibold text-antique">{{ item.area }}</div>
-                <p class="mt-2 text-sm leading-6 text-slate-300">{{ item.prediction }}</p>
+                <p class="mt-2 text-sm leading-7 text-slate-300">{{ item.prediction }}</p>
               </div>
             }
           </div>
@@ -37,6 +58,7 @@ import type { KundliChartData, LifeAreaPrediction, PlanetPosition } from '../typ
           <p class="mt-4 text-sm text-slate-400">Life-area predictions are unavailable. Configure Gemini on the worker and try again.</p>
         }
       </div>
+      } @else {
 
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div class="rounded-2xl border border-white/10 bg-black/20 p-4">
@@ -198,14 +220,21 @@ import type { KundliChartData, LifeAreaPrediction, PlanetPosition } from '../typ
           </tbody>
         </table>
       </div>
+      }
     </section>
   `,
 })
 export class ChartOverviewComponent {
+  private readonly api = inject(ApiService);
+  private readonly pdf = inject(PdfService);
   readonly chart = input.required<KundliChartData>();
+  readonly language = input<ReadingLanguage>('en');
   readonly predictions = input<LifeAreaPrediction[]>([]);
   readonly predictionsLoading = input(false);
   readonly predictionsGenerated = input(false);
+  readonly predictionsLoaded = output<LifeAreaPredictionsResult>();
+  readonly activeTab = signal<'chart' | 'predictions'>('chart');
+  readonly predictionRequestPending = signal(false);
   readonly selectedHouse = signal<number | null>(null);
   readonly selectedArea = computed(() =>
     this.houseAreas.find((house) => house.number === this.selectedHouse()),
@@ -301,5 +330,22 @@ export class ChartOverviewComponent {
 
   clearSelection(): void {
     this.selectedHouse.set(null);
+  }
+
+  openPredictions(): void {
+    this.activeTab.set('predictions');
+    if (this.predictions().length || this.predictionsLoading() || this.predictionRequestPending()) return;
+
+    this.predictionRequestPending.set(true);
+    void this.api.predictions(this.chart(), this.language())
+      .then((result) => {
+        this.predictionsLoaded.emit(result);
+      })
+      .catch((error) => console.error('Failed to load detailed predictions', error))
+      .finally(() => this.predictionRequestPending.set(false));
+  }
+
+  downloadPdf(): void {
+    void this.pdf.downloadKundli(this.chart(), this.predictions());
   }
 }

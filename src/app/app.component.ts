@@ -381,7 +381,9 @@ const initialBirth = (): BirthInput => ({
                   [chart]="chart"
                   [predictions]="predictions()?.predictions ?? []"
                   [predictionsLoading]="predictionsLoading()"
-                  [predictionsGenerated]="predictions()?.generated ?? false"/>
+                  [predictionsGenerated]="predictions()?.generated ?? false"
+                  [language]="language()"
+                  (predictionsLoaded)="predictions.set($event)"/>
               </div>
             </div>
           }
