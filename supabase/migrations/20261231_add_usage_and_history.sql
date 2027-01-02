@@ -84,7 +84,7 @@ security definer set search_path = public
 as $$
 declare
   v_user_id uuid := auth.uid();
-  v_today date := (now() at time zone 'utc')::date;
+  v_today date := (now() at time zone 'Asia/Kolkata')::date;
   v_count integer;
   v_limit integer := p_limit;
 begin
