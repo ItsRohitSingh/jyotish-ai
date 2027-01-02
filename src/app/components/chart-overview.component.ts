@@ -106,7 +106,7 @@ import { PdfService } from '../services/pdf.service';
             <dt class="text-slate-500">Place</dt><dd>{{ chart().meta.place }}</dd>
             <dt class="text-slate-500">Coordinates</dt><dd>{{ chart().meta.lat.toFixed(4) }}°, {{ chart().meta.lng.toFixed(4) }}°</dd>
             <dt class="text-slate-500">Timezone</dt><dd>{{ chart().meta.timezone }}</dd>
-            <dt class="text-slate-500">Birth (UTC)</dt><dd>{{ chart().meta.utcIso }}</dd>
+            <dt class="text-slate-500">Birth (local)</dt><dd>{{ chart().meta.dob }} {{ chart().meta.tob }} · {{ chart().meta.timezone }}</dd>
             <dt class="text-slate-500">D9 Lagna</dt><dd>{{ chart().d9Ascendant.sign }} {{ chart().d9Ascendant.degree.toFixed(2) }}°</dd>
           </dl>
         </div>
